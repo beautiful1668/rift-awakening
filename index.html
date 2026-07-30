@@ -6,1175 +6,849 @@
 <title>裂隙觉醒 — Rift Awakening</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#0a0a14;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:'PingFang SC','Microsoft YaHei',sans-serif}
-canvas{display:block;position:absolute;top:0;left:0}
-
-/* UI 叠加层 */
-#ui-layer{position:absolute;inset:0;pointer-events:none;z-index:10}
-#ui-layer>*{pointer-events:auto}
-
-/* 标题画面 */
-#title-screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(10,10,30,0.95),rgba(20,5,40,0.95))}
-#title-screen h1{font-size:clamp(28px,6vw,52px);background:linear-gradient(135deg,#f0c060,#ff6090,#9060ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;letter-spacing:4px}
-#title-screen .subtitle{color:#8888bb;font-size:14px;letter-spacing:6px;margin-bottom:40px}
-#title-screen .btn{display:block;width:220px;padding:14px 0;margin:8px;text-align:center;border:1px solid #6040a0;border-radius:4px;color:#c0a0ff;background:rgba(60,20,100,0.4);font-size:15px;cursor:pointer;letter-spacing:3px;transition:all .2s}
-#title-screen .btn:hover{background:rgba(100,40,180,0.6);border-color:#9060f0;color:#fff}
-#title-screen .btn.primary{background:linear-gradient(135deg,#6020a0,#3040c0);border-color:#7060e0;color:#fff}
-.ver{color:#444;font-size:11px;margin-top:30px}
-
-/* 选人画面 */
-#select-screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,8,24,0.97)}
-#select-screen h2{color:#c0a0ff;font-size:24px;letter-spacing:4px;margin-bottom:24px}
-.hero-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:500px;padding:0 20px}
-.hero-card{width:140px;padding:20px 16px;text-align:center;border:2px solid #302050;border-radius:12px;cursor:pointer;transition:all .3s;background:rgba(20,10,40,0.8)}
-.hero-card:hover,.hero-card.selected{border-color:#9060f0;background:rgba(60,20,120,0.5);transform:translateY(-2px)}
-.hero-card .h-icon{font-size:40px;margin-bottom:8px}
-.hero-card .h-name{color:#e0d0ff;font-size:16px;font-weight:700;margin-bottom:4px}
-.hero-card .h-role{color:#8888bb;font-size:11px}
-.hero-detail{color:#aaaacc;font-size:12px;text-align:center;max-width:300px;margin:16px 0;line-height:1.8;min-height:54px}
-#btn-start{display:block;width:200px;padding:12px 0;margin-top:8px;text-align:center;background:linear-gradient(135deg,#6020a0,#3040c0);border:none;border-radius:4px;color:#fff;font-size:16px;cursor:pointer;letter-spacing:4px}
-
+body{background:#050510;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:'PingFang SC','Microsoft YaHei',sans-serif}
+canvas{display:block}
+/* UI叠加层 */
+#ui{position:fixed;inset:0;pointer-events:none;z-index:10}
+#ui>*{pointer-events:auto}
+/* 共用按钮 */
+.btn{display:inline-block;padding:12px 32px;border:1px solid #5540a0;border-radius:4px;color:#c0b0ff;background:rgba(30,15,60,0.85);font-size:15px;cursor:pointer;letter-spacing:3px;transition:all .25s;text-align:center;text-decoration:none;font-family:inherit}
+.btn:hover{background:rgba(60,30,120,0.85);border-color:#9070f0;color:#fff;box-shadow:0 0 20px rgba(120,80,240,.3)}
+.btn.primary{background:linear-gradient(135deg,#5020a0,#2040c0);border-color:#6050e0;color:#fff;font-weight:700}
+.btn.danger{border-color:#a04040;color:#f08080}
+.btn.danger:hover{background:rgba(80,20,20,.85);border-color:#f04040}
+/* 标题 */
+#title-screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(20,10,50,.95),rgba(5,5,20,.98));z-index:20}
+#title-screen h1{font-size:clamp(32px,7vw,56px);background:linear-gradient(180deg,#f0d060 0%,#ff5080 50%,#9060ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;letter-spacing:6px;text-shadow:none}
+#title-screen .sub{color:#7878aa;font-size:13px;letter-spacing:8px;margin-bottom:36px}
+#title-screen .ver{color:#444;font-size:11px;margin-top:24px}
+/* 选人 */
+#select-screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,5,20,.97);z-index:20}
+#select-screen h2{color:#c0b0ff;font-size:22px;letter-spacing:4px;margin-bottom:28px}
+.hero-panels{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;max-width:700px;padding:0 16px}
+.hero-panel{width:150px;padding:16px 12px;text-align:center;border:2px solid #302050;border-radius:12px;cursor:pointer;transition:all .3s;background:rgba(15,8,35,.9);position:relative}
+.hero-panel:hover,.hero-panel.sel{border-color:#8060e0;background:rgba(40,15,80,.85);transform:translateY(-3px);box-shadow:0 8px 30px rgba(80,30,160,.3)}
+.hero-panel.sel{border-color:#a080ff;box-shadow:0 0 30px rgba(120,60,240,.4)}
+.hero-panel .hp-icon{font-size:44px;margin-bottom:6px}
+.hero-panel .hp-name{color:#e0d0ff;font-size:15px;font-weight:700;margin-bottom:2px}
+.hero-panel .hp-role{color:#8888bb;font-size:10px;margin-bottom:6px}
+.hero-panel .hp-stats{color:#6668aa;font-size:10px;line-height:1.6}
+.hero-detail-text{color:#aaaacc;font-size:12px;text-align:center;max-width:500px;margin:16px 0;min-height:64px;line-height:1.8}
 /* HUD */
-#hud{position:absolute;top:0;left:0;right:0;display:none;padding:12px 16px;justify-content:space-between;align-items:flex-start}
-.hud-left,.hud-right{display:flex;flex-direction:column;gap:4px}
-.hp-bar{width:180px;height:8px;background:#302040;border-radius:4px;overflow:hidden}
-.hp-bar-fill{height:100%;background:linear-gradient(90deg,#ff4060,#f08040);transition:width .3s;border-radius:4px}
-.hp-text{color:#ccc;font-size:11px}
-.skill-icons{display:flex;gap:6px;margin-top:4px}
-.skill-icon{width:36px;height:36px;border:1px solid #403060;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;position:relative;background:rgba(20,10,40,0.8)}
-.skill-icon .cd-overlay{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.7);border-radius:0 0 5px 5px;transition:height .1s}
-.skill-key{position:absolute;top:-8px;right:-4px;font-size:9px;color:#888;background:#1a1a2e;padding:1px 4px;border-radius:2px}
-.wave-text{color:#f0c060;font-size:18px;font-weight:700}
-.score-text{color:#ccc;font-size:14px}
-.combo-text{color:#ff6090;font-size:13px;margin-top:2px}
-.ultimate-bar{width:180px;height:6px;background:#302040;border-radius:3px;overflow:hidden;margin-top:6px}
-.ultimate-fill{height:100%;background:linear-gradient(90deg,#9060f0,#f060c0);transition:width .3s;border-radius:3px}
-
+#hud{position:fixed;inset:0;display:none;pointer-events:none;z-index:15}
+.hud-top{display:flex;justify-content:space-between;padding:10px 16px}
+.hud-top-left,.hud-top-right{display:flex;flex-direction:column;gap:3px}
+.hud-wave{color:#ffd060;font-size:16px;font-weight:700;letter-spacing:2px}
+.hud-score{color:#ccc;font-size:13px}
+.hud-combo{color:#ff5080;font-size:14px;font-weight:700;min-height:18px}
+.hud-kills{color:#aaa;font-size:12px}
+.hp-bar-outer{width:200px;height:7px;background:#201040;border-radius:4px;overflow:hidden;margin-top:4px}
+.hp-bar-inner{height:100%;background:linear-gradient(90deg,#ff3050,#f08030);border-radius:4px;transition:width .3s}
+.ult-bar-outer{width:200px;height:5px;background:#201040;border-radius:3px;overflow:hidden;margin-top:2px}
+.ult-bar-inner{height:100%;background:linear-gradient(90deg,#8050f0,#f050b0);border-radius:3px;transition:width .3s}
+.hp-text{color:#bbb;font-size:10px;margin-top:1px}
+/* 技能栏 */
+.skill-bar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:none;gap:8px;z-index:16;pointer-events:auto}
+.skill-slot{width:50px;height:50px;border:2px solid #403060;border-radius:8px;background:rgba(15,8,35,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:all .2s}
+.skill-slot:hover{border-color:#8060f0}
+.skill-slot .sk-icon{font-size:20px}
+.skill-slot .sk-key{font-size:9px;color:#888;position:absolute;top:2px;right:4px}
+.skill-slot .sk-cd{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.7);border-radius:0 0 6px 6px;transition:height .15s;pointer-events:none}
+.skill-slot.ready{border-color:#a080ff;animation:skillGlow 1s ease-in-out infinite}
+@keyframes skillGlow{0%,100%{box-shadow:0 0 8px rgba(140,100,255,.3)}50%{box-shadow:0 0 20px rgba(160,120,255,.6)}}
+/* 道具提示 */
+.item-notify{position:fixed;top:60px;left:50%;transform:translateX(-50%);color:#ffe060;font-size:14px;font-weight:700;letter-spacing:2px;pointer-events:none;z-index:16;text-shadow:0 0 10px rgba(255,200,0,.5);animation:itemPop .8s ease-out forwards}
+@keyframes itemPop{0%{opacity:1;transform:translateX(-50%) translateY(0)}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
 /* 结算 */
-#result-screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,8,24,0.95)}
-#result-screen h2{font-size:32px;letter-spacing:4px;margin-bottom:8px}
-#result-screen .rank-badge{font-size:48px;margin:8px 0}
-#result-screen .stats{color:#aaaacc;font-size:14px;line-height:2;text-align:center;margin:12px 0}
-#result-screen .btn{margin-top:8px}
-
-/* 移动端触屏 */
-#touch-controls{position:absolute;bottom:0;left:0;right:0;height:180px;display:none;pointer-events:none;z-index:20}
-#joystick-zone{position:absolute;left:20px;bottom:20px;width:100px;height:100px;pointer-events:auto}
-#joystick-base{width:100px;height:100px;border-radius:50%;border:2px solid rgba(200,180,255,0.3);background:rgba(30,20,60,0.4)}
-#joystick-thumb{width:40px;height:40px;border-radius:50%;background:rgba(180,140,255,0.5);position:absolute;top:30px;left:30px;transition:transform .05s}
-.skill-btns{position:absolute;right:16px;bottom:20px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
-.skill-btns .s-btn{width:52px;height:52px;border-radius:50%;border:1px solid #6040a0;background:rgba(30,20,60,0.7);color:#c0a0ff;font-size:14px;display:flex;align-items:center;justify-content:center}
-.attack-btn{position:absolute;right:90px;bottom:40px;width:64px;height:64px;border-radius:50%;border:2px solid #ff4060;background:rgba(60,20,30,0.7);color:#ff6080;font-size:20px;font-weight:700;pointer-events:auto;display:flex;align-items:center;justify-content:center}
-
-@media(min-width:769px){#touch-controls{display:none!important}}
+#result-screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,5,20,.95);z-index:20}
+#result-screen h2{font-size:30px;letter-spacing:4px;margin-bottom:4px}
+#result-screen .rank-icon{font-size:56px;margin:6px 0}
+#result-screen .stats{color:#aaaacc;font-size:14px;line-height:2.2;text-align:center;margin:12px 0}
+/* 移动端 */
+#touch-pad{position:fixed;bottom:0;left:0;right:0;height:200px;display:none;pointer-events:none;z-index:17}
+#joy-zone{position:absolute;left:20px;bottom:30px;width:110px;height:110px;pointer-events:auto}
+#joy-base{width:110px;height:110px;border-radius:50%;border:2px solid rgba(180,160,255,.25);background:rgba(20,15,50,.5)}
+#joy-knob{width:44px;height:44px;border-radius:50%;background:rgba(160,120,255,.45);position:absolute;top:33px;left:33px}
+.touch-btns{position:absolute;right:12px;bottom:30px;display:flex;gap:8px;pointer-events:auto}
+.t-btn{width:48px;height:48px;border-radius:50%;border:1px solid #5040a0;background:rgba(20,15,50,.7);color:#b0a0f0;font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.t-btn.atk{width:60px;height:60px;border-color:#f04050;color:#ff6070;font-size:22px;font-weight:700}
+@media(min-width:769px){#touch-pad{display:none!important}}
 @media(max-width:768px){
-  .hero-card{width:120px;padding:14px 10px}
-  .hero-grid{gap:10px}
-  #touch-controls{display:block}
-  #hud .skill-icons .skill-key{display:none}
+  #touch-pad{display:block}
+  .skill-bar{display:none!important}
+  .hero-panel{width:130px;padding:12px 8px}
+  .hero-panels{gap:10px}
 }
 </style>
 </head>
 <body>
 
-<canvas id="game"></canvas>
-<div id="ui-layer">
-
+<canvas id="gc"></canvas>
+<div id="ui">
   <!-- 标题 -->
   <div id="title-screen">
     <h1>裂 隙 觉 醒</h1>
-    <p class="subtitle">R I F T · A W A K E N I N G</p>
-    <button class="btn primary" onclick="Game.startSelect()">开 始 游 戏</button>
-    <button class="btn" onclick="Game.showHowto()">操 作 说 明</button>
-    <p class="ver">v1.0 · 竞技场生存</p>
+    <p class="sub">R I F T · A W A K E N I N G</p>
+    <button class="btn primary" onclick="G.startSelect()" style="margin-bottom:8px">⚔ 开 始 游 戏</button>
+    <button class="btn" onclick="G.showHelp()">📖 操 作 说 明</button>
+    <p class="ver">v2.0 · Arena Survival</p>
   </div>
-
   <!-- 选人 -->
   <div id="select-screen">
-    <h2>选 择 英 雄</h2>
-    <div class="hero-grid" id="hero-grid"></div>
-    <div class="hero-detail" id="hero-detail"></div>
-    <button id="btn-start" onclick="Game.startBattle()">进 入 裂 隙</button>
+    <h2>— 选 择 你 的 英 雄 —</h2>
+    <div class="hero-panels" id="hero-panels"></div>
+    <div class="hero-detail-text" id="hero-detail"></div>
+    <button class="btn primary" onclick="G.startBattle()">进 入 裂 隙</button>
   </div>
-
   <!-- HUD -->
   <div id="hud">
-    <div class="hud-left">
-      <div class="wave-text" id="hud-wave">第 1 波</div>
-      <div class="score-text" id="hud-score">积分: 0</div>
-      <div class="combo-text" id="hud-combo"></div>
-      <div class="hp-bar"><div class="hp-bar-fill" id="hp-fill" style="width:100%"></div></div>
-      <div class="hp-text" id="hp-text">HP 100/100</div>
-      <div class="ultimate-bar"><div class="ultimate-fill" id="ult-fill" style="width:0%"></div></div>
-    </div>
-    <div class="hud-right">
-      <div class="skill-icons">
-        <div class="skill-icon">⚔️<span class="skill-key">左键</span></div>
-        <div class="skill-icon" id="sk-q">—<span class="skill-key">Q</span><div class="cd-overlay" style="height:0%"></div></div>
-        <div class="skill-icon" id="sk-e">—<span class="skill-key">E</span><div class="cd-overlay" style="height:0%"></div></div>
-        <div class="skill-icon" id="sk-r">—<span class="skill-key">R</span><div class="cd-overlay" style="height:0%"></div></div>
-        <div class="skill-icon">💨<span class="skill-key">空格</span></div>
+    <div class="hud-top">
+      <div class="hud-top-left">
+        <div class="hud-wave" id="hud-wave">第 1 波</div>
+        <div class="hud-score" id="hud-score">积分 0</div>
+        <div class="hud-combo" id="hud-combo"></div>
+        <div class="hp-bar-outer"><div class="hp-bar-inner" id="hp-fill" style="width:100%"></div></div>
+        <div class="ult-bar-outer"><div class="ult-bar-inner" id="ult-fill" style="width:0%"></div></div>
+        <div class="hp-text" id="hp-text">HP 100/100</div>
       </div>
-      <div style="color:#8888bb;font-size:11px;margin-top:4px;" id="hud-kills">击杀: 0</div>
+      <div class="hud-top-right">
+        <div class="hud-kills" id="hud-kills">击杀 0</div>
+        <div class="hud-kills" id="hud-best">最佳 —</div>
+      </div>
     </div>
   </div>
-
+  <!-- 技能栏 -->
+  <div class="skill-bar" id="skill-bar">
+    <div class="skill-slot" id="sk-atk" onclick="G.useSkill('atk')"><span class="sk-icon">⚔</span><span class="sk-key">左键</span></div>
+    <div class="skill-slot" id="sk-q" onclick="G.useSkill('q')"><span class="sk-icon">🔥</span><span class="sk-key">Q</span><div class="sk-cd" style="height:0%"></div></div>
+    <div class="skill-slot" id="sk-e" onclick="G.useSkill('e')"><span class="sk-icon">⚡</span><span class="sk-key">E</span><div class="sk-cd" style="height:0%"></div></div>
+    <div class="skill-slot" id="sk-r" onclick="G.useSkill('r')"><span class="sk-icon">💥</span><span class="sk-key">R</span><div class="sk-cd" style="height:0%"></div></div>
+    <div class="skill-slot" id="sk-dodge" onclick="G.dodge()"><span class="sk-icon">💨</span><span class="sk-key">空格</span></div>
+  </div>
   <!-- 结算 -->
   <div id="result-screen">
-    <h2 id="result-title"></h2>
-    <div class="rank-badge" id="result-rank"></div>
-    <div class="stats" id="result-stats"></div>
-    <button class="btn primary" onclick="Game.startSelect()">再 来 一 局</button>
+    <h2 id="res-title"></h2>
+    <div class="rank-icon" id="res-rank"></div>
+    <div class="stats" id="res-stats"></div>
+    <button class="btn primary" onclick="G.startSelect()">再 来 一 局</button>
     <button class="btn" onclick="location.reload()">返 回 标 题</button>
   </div>
-
   <!-- 触屏 -->
-  <div id="touch-controls">
-    <div id="joystick-zone">
-      <div id="joystick-base"><div id="joystick-thumb"></div></div>
+  <div id="touch-pad">
+    <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
+    <div class="touch-btns">
+      <div class="t-btn" onpointerdown="G.useSkill('q')">Q</div>
+      <div class="t-btn" onpointerdown="G.useSkill('e')">E</div>
+      <div class="t-btn atk" onpointerdown="G.useSkill('atk')">⚔</div>
+      <div class="t-btn" onpointerdown="G.useSkill('r')">R</div>
     </div>
-    <div class="skill-btns">
-      <div class="s-btn" id="tb-q" onpointerdown="Game.touchSkill('q')">Q</div>
-      <div class="s-btn" id="tb-e" onpointerdown="Game.touchSkill('e')">E</div>
-      <div class="s-btn" id="tb-r" onpointerdown="Game.touchSkill('r')">R</div>
-    </div>
-    <div class="attack-btn" id="tb-atk" onpointerdown="Game.touchAtk()">⚔</div>
   </div>
 </div>
 
 <script>
-// ==================== 裂隙觉醒 — 游戏引擎 ====================
-
-const Game = {
-  // 状态
-  state: 'title', // title | select | battle | result
-  canvas: null, ctx: null,
-  W: 0, H: 0,
-
-  // 实体
-  player: null,
-  enemies: [],
-  bullets: [],
-  particles: [],
-  texts: [],
-
-  // 波次
-  wave: 1, waveTimer: 0, waveDelay: 180,
-  enemiesRemaining: 0, enemiesToSpawn: 0, spawnTimer: 0,
-  score: 0, kills: 0, combo: 0, comboTimer: 0, maxCombo: 0,
-  bossActive: false,
-
-  // 英雄
-  selectedHero: 'kai',
-  heroes: {},
-
-  // 输入
-  keys: {}, mouse: {x:0,y:0,down:false}, mouseWorld: {x:0,y:0},
-  camera: {x:0,y:0,tx:0,ty:0},
-
-  // 触屏
-  joystickActive: false, joystickId: null, joystickDX:0, joystickDY:0,
-  isMobile: false,
-
-  // 音效
-  audioCtx: null,
-
-  // 游戏时间
-  gameTime: 0, dt: 0, lastTime: 0,
+// ==================== 裂隙觉醒 v2.0 大型竞技游戏 ====================
+const G = {
+  state:'title', c:null, x:null, W:0, H:0, t:0, dt:0, lt:0,
+  player:null, enemies:[], bullets:[], particles:[], texts:[], items:[],
+  keys:{}, mouse:{x:0,y:0,down:0}, mx:0,my:0, // world mouse
+  cam:{x:0,y:0,tx:0,ty:0},
+  wave:1, waveCD:150, wRemain:0, wSpawn:0, spawnCD:0, bossOn:false,
+  score:0, kills:0, combo:0, comboT:0, maxCombo:0,
+  selHero:'kai', heroes:{},
+  map:{w:2400,h:2400,walls:[],cols:[]},
+  isMobile:false, joyOn:false, joyID:null, joyDX:0, joyDY:0,
+  aud:null, musicGain:null, musicNotes:[],
+  shake:0, slowMo:0,
+  pfx:{}, // power-up effects
+  bestScore:0,
 
   // === 初始化 ===
-  init() {
-    this.canvas = document.getElementById('game');
-    this.ctx = this.canvas.getContext('2d');
-    this.isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    this.resize();
-    window.addEventListener('resize', () => this.resize());
-
-    // 键盘
-    window.addEventListener('keydown', e => { this.keys[e.key.toLowerCase()] = true; e.preventDefault(); });
-    window.addEventListener('keyup', e => { this.keys[e.key.toLowerCase()] = false; });
-
-    // 鼠标
-    this.canvas.addEventListener('mousemove', e => {
-      this.mouse.x = e.clientX; this.mouse.y = e.clientY;
-      this.mouseWorld.x = this.mouse.x + this.camera.x;
-      this.mouseWorld.y = this.mouse.y + this.camera.y;
-    });
-    this.canvas.addEventListener('mousedown', e => { if(e.button===0)this.mouse.down=true; });
-    this.canvas.addEventListener('mouseup', () => { this.mouse.down = false; });
-    this.canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-    // 触屏摇杆
-    this._initJoystick();
-
-    // 英雄定义
+  init(){
+    this.c=document.getElementById('gc'); this.x=this.c.getContext('2d');
+    this.isMobile='ontouchstart' in window||navigator.maxTouchPoints>0;
+    this.bestScore=parseInt(localStorage.getItem('rift_best2')||'0');
+    this._size(); window.addEventListener('resize',()=>this._size());
+    // 输入
+    window.addEventListener('keydown',e=>{this.keys[e.key.toLowerCase()]=1;e.preventDefault()});
+    window.addEventListener('keyup',e=>{this.keys[e.key.toLowerCase()]=0});
+    this.c.addEventListener('mousemove',e=>{this.mouse.x=e.clientX;this.mouse.y=e.clientY});
+    this.c.addEventListener('mousedown',e=>{if(e.button===0)this.mouse.down=1});
+    this.c.addEventListener('mouseup',()=>{this.mouse.down=0});
+    this.c.addEventListener('contextmenu',e=>e.preventDefault());
+    this._initJoy();
     this._initHeroes();
-
-    // 选人界面
-    this._buildSelectScreen();
-
-    // 音频
-    try { this.audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e) {}
-
-    // 开始渲染循环
-    this.lastTime = performance.now();
-    this._loop(0);
+    this._buildSelect();
+    this._initMap();
+    try{this.aud=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
+    this._startMusic();
+    this._buildPfx();
+    this.lt=performance.now(); this._loop(0);
   },
 
-  resize() {
-    this.W = this.canvas.width = window.innerWidth;
-    this.H = this.canvas.height = window.innerHeight;
+  _size(){this.W=this.c.width=window.innerWidth;this.H=this.c.height=window.innerHeight;},
+
+  // === 地图 ===
+  _initMap(){
+    this.map.walls=[];
+    // 外边界
+    const M=this.map;
+    M.walls.push({x:0,y:0,w:M.w,h:20}); // 上
+    M.walls.push({x:0,y:M.h-20,w:M.w,h:20}); // 下
+    M.walls.push({x:0,y:0,w:20,h:M.h}); // 左
+    M.walls.push({x:M.w-20,y:0,w:20,h:M.h}); // 右
+    // 内部障碍物(柱子/墙壁)
+    const obs=[
+      {x:600,y:500,w:80,h:300},{x:1500,y:400,w:80,h:400},
+      {x:900,y:1000,w:300,h:80},{x:400,y:1500,w:400,h:80},
+      {x:1800,y:1400,w:200,h:80},{x:1000,y:1700,w:80,h:300},
+      {x:500,y:800,w:80,h:80},{x:1700,y:900,w:80,h:80},
+      {x:1100,y:600,w:80,h:80},{x:1300,y:1300,w:80,h:80},
+    ];
+    obs.forEach(o=>M.walls.push(o));
+    // 圆形柱子
+    M.cols=[
+      {x:800,y:800,r:60},{x:1600,y:700,r:50},{x:700,y:1300,r:55},
+      {x:1500,y:1600,r:45},{x:1200,y:900,r:40},{x:1800,y:1200,r:50},
+    ];
   },
 
-  // === 英雄定义 ===
-  _initHeroes() {
-    this.heroes = {
-      kai: {
-        id:'kai', name:'炎刃·凯', role:'突击手', icon:'🔥',
-        hp:120, speed:3.5, atkDmg:12, atkSpeed:18, atkRange:50,
-        desc:'双持火焰短刀的近战战士。冲入敌阵，烈火燎原。',
-        skills: {
-          q: { name:'烈焰突刺', cd:120, curCd:0, desc:'向前冲锋，穿透敌人造成25点伤害', dmg:25, dash:180 },
-          e: { name:'炽热旋斩', cd:200, curCd:0, desc:'旋转攻击周围敌人，造成20点AOE伤害', dmg:20, aoe:80 },
-          r: { name:'炼狱狂怒', cd:500, curCd:0, desc:'以自身为中心大范围爆炸，造成50点伤害', dmg:50, aoe:150 }
-        }, color:'#ff6030', glow:'#ff8040'
+  // === 英雄 ===
+  _initHeroes(){
+    this.heroes={
+      kai:{id:'kai',name:'炎刃·凯',role:'烈焰突击',icon:'🔥',desc:'驾驭火焰之刃的近战狂战士。冲入敌阵，以烈焰焚尽一切阻碍。',hp:130,spd:3.8,atk:14,atkSpd:16,atkRng:55,color:'#ff4020',gcol:'#ff8040',scol:'#ffc080',
+        q:{name:'烈焰突刺',cd:100,dmg:28,dash:200,icon:'💥',desc:'向前冲锋200距离，穿透路径上所有敌人'},
+        e:{name:'炽热旋斩',cd:180,dmg:22,aoe:90,icon:'🌀',desc:'旋转火焰刀，对周围敌人造成AOE伤害'},
+        r:{name:'炼狱狂怒',cd:480,dmg:60,aoe:180,icon:'🌋',desc:'释放体内烈焰，大范围爆炸造成巨额伤害'}
       },
-      rin: {
-        id:'rin', name:'瞬雷·凛', role:'狙击手', icon:'⚡',
-        hp:80, speed:3.0, atkDmg:18, atkSpeed:30, atkRange:400,
-        desc:'雷属性远程狙击手。蓄力一击，千里穿云。',
-        skills: {
-          q: { name:'雷击弹', cd:90, curCd:0, desc:'发射穿透雷弹，对一条直线上的敌人造成28点伤害', dmg:28, pierce:true },
-          e: { name:'闪步', cd:150, curCd:0, desc:'向鼠标方向瞬间传送，摆脱近身敌人', teleport:200 },
-          r: { name:'雷暴降临', cd:450, curCd:0, desc:'在目标区域降下雷暴，持续3秒造成总计60点伤害', dmg:60, aoe:120 }
-        }, color:'#ffe040', glow:'#fff040'
+      rin:{id:'rin',name:'瞬雷·凛',role:'雷霆狙击',icon:'⚡',desc:'操控雷电的远程狙击手。千里之外取敌首级，来去如电。',hp:85,spd:3.3,atk:20,atkSpd:28,atkRng:450,color:'#ffe020',gcol:'#fff060',scol:'#fff0a0',
+        q:{name:'雷闪弹',cd:80,dmg:32,pierce:1,icon:'🔷',desc:'发射穿透闪电弹，对直线敌人造成伤害'},
+        e:{name:'瞬移',cd:140,tp:220,icon:'⚡',desc:'向瞄准方向瞬间传送'},
+        r:{name:'雷暴降临',cd:440,dmg:80,aoe:140,icon:'🌩️',desc:'召唤雷暴轰击目标区域，持续造成伤害'}
       },
-      zero: {
-        id:'zero', name:'影噬·零', role:'潜行者', icon:'🌑',
-        hp:90, speed:4.0, atkDmg:22, atkSpeed:15, atkRange:40,
-        desc:'暗影中穿行的刺客。瞬身至敌后，一击毙命。',
-        skills: {
-          q: { name:'暗影步', cd:100, curCd:0, desc:'瞬间闪现到最近敌人背后，下次攻击伤害翻倍', teleEnemy:true },
-          e: { name:'虚空刃', cd:150, curCd:0, desc:'对前方弧形区域造成30点伤害，背刺额外+50%', dmg:30, arc:90 },
-          r: { name:'暗夜吞噬', cd:400, curCd:0, desc:'进入隐身状态5秒，下次攻击造成80点致命伤害', stealth:300, dmg:80 }
-        }, color:'#9060f0', glow:'#b070ff'
+      zero:{id:'zero',name:'影噬·零',role:'暗影刺客',icon:'🌑',desc:'游走于暗影中的刺客。瞬身至敌后，一击致命，来去无踪。',hp:95,spd:4.3,atk:26,atkSpd:13,atkRng:45,color:'#8040e0',gcol:'#b060ff',scol:'#d0a0ff',
+        q:{name:'暗影步',cd:80,icon:'👤',desc:'瞬间闪现到最近敌人背后，下次攻击伤害x2'},
+        e:{name:'虚空斩',cd:150,dmg:35,arc:100,icon:'🗡️',desc:'前方弧形斩击，背刺伤害+50%'},
+        r:{name:'暗夜吞噬',cd:420,dmg:90,stealth:280,icon:'🕳️',desc:'进入隐身，下次攻击造成致命一击'}
       },
-      yu: {
-        id:'yu', name:'风壁·佑', role:'守护者', icon:'💨',
-        hp:160, speed:2.8, atkDmg:8, atkSpeed:20, atkRange:100,
-        desc:'以风为盾的守护者。保护自己，也治愈创伤。',
-        skills: {
-          q: { name:'风之壁', cd:180, curCd:0, desc:'展开风之护盾，吸收30点伤害，持续6秒', shield:30, shieldDur:360 },
-          e: { name:'治愈之风', cd:300, curCd:0, desc:'恢复自身30点生命值', heal:30 },
-          r: { name:'暴风圣域', cd:500, curCd:0, desc:'大范围护盾+击退周围所有敌人，吸收50点伤害', shield:50, aoe:160, knockback:200 }
-        }, color:'#40f0c0', glow:'#60ffd0'
+      yu:{id:'yu',name:'风壁·佑',role:'暴风守护',icon:'💨',desc:'以风为盾的守护者。进可御敌千里，退可庇佑苍生。',hp:175,spd:3.0,atk:9,atkSpd:18,atkRng:120,color:'#20e0b0',gcol:'#40ffd0',scol:'#a0ffe0',
+        q:{name:'风之壁',cd:160,shield:35,dur:360,icon:'🛡️',desc:'展开风之护盾，吸收伤害持续6秒'},
+        e:{name:'治愈之风',cd:280,heal:35,icon:'💚',desc:'呼唤风之精灵治愈自身'},
+        r:{name:'暴风圣域',cd:500,shield:60,aoe:180,kb:250,icon:'🌪️',desc:'展开暴风结界，护盾+击退周围所有敌人'}
       }
+    };
+  },
+
+  // 道具效果
+  _buildPfx(){
+    this.pfx={
+      pow:{dur:0,mult:2,icon:'⚡',name:'攻击翻倍'},
+      spd:{dur:0,mult:1.6,icon:'💨',name:'速度提升'},
+      inv:{dur:0,icon:'⭐',name:'无敌'},
     };
   },
 
   // === 选人界面 ===
-  _buildSelectScreen() {
-    const grid = document.getElementById('hero-grid');
-    const detail = document.getElementById('hero-detail');
-    grid.innerHTML = '';
-    Object.values(this.heroes).forEach(h => {
-      const card = document.createElement('div');
-      card.className = 'hero-card' + (h.id===this.selectedHero?' selected':'');
-      card.innerHTML = `<div class="h-icon">${h.icon}</div><div class="h-name">${h.name}</div><div class="h-role">${h.role}</div>`;
-      card.onclick = () => {
-        this.selectedHero = h.id;
-        document.querySelectorAll('.hero-card').forEach(c=>c.classList.remove('selected'));
-        card.classList.add('selected');
-        const hero = this.heroes[h.id];
-        detail.innerHTML = `<strong style="color:${hero.color}">${hero.name}</strong> · ${hero.role}<br>${hero.desc}<br><span style="color:#8888bb;font-size:11px;">HP:${hero.hp} | 速度:${hero.speed} | 普攻:${hero.atkDmg}</span>`;
-      };
-      grid.appendChild(card);
+  _buildSelect(){
+    const g=document.getElementById('hero-panels'), d=document.getElementById('hero-detail');
+    g.innerHTML='';
+    Object.values(this.heroes).forEach(h=>{
+      const p=document.createElement('div'); p.className='hero-panel'+(h.id===this.selHero?' sel':'');
+      p.innerHTML=`<div class="hp-icon">${h.icon}</div><div class="hp-name">${h.name}</div><div class="hp-role">${h.role}</div><div class="hp-stats">❤${h.hp} ⚔${h.atk} 🏃${h.spd}</div>`;
+      p.onclick=()=>{this.selHero=h.id;document.querySelectorAll('.hero-panel').forEach(c=>c.classList.remove('sel'));p.classList.add('sel');
+        const hh=this.heroes[h.id]; d.innerHTML=`<strong style="color:${hh.color}">${hh.name}</strong> · ${hh.role}<br>${hh.desc}<br><span style="color:#8888bb;font-size:11px">Q:${hh.q.desc}<br>E:${hh.e.desc}<br>R:${hh.r.desc}</span>`;};
+      g.appendChild(p);
     });
-    // 默认选中
-    const h0 = this.heroes[this.selectedHero];
-    detail.innerHTML = `<strong style="color:${h0.color}">${h0.name}</strong> · ${h0.role}<br>${h0.desc}<br><span style="color:#8888bb;font-size:11px;">HP:${h0.hp} | 速度:${h0.speed} | 普攻:${h0.atkDmg}</span>`;
+    const h0=this.heroes[this.selHero];
+    d.innerHTML=`<strong style="color:${h0.color}">${h0.name}</strong> · ${h0.role}<br>${h0.desc}<br><span style="color:#8888bb;font-size:11px">Q:${h0.q.desc}<br>E:${h0.e.desc}<br>R:${h0.r.desc}</span>`;
   },
 
-  // === 触屏摇杆 ===
-  _initJoystick() {
-    const zone = document.getElementById('joystick-zone');
-    const thumb = document.getElementById('joystick-thumb');
-    if (!zone || !thumb) return;
-
-    const resetJoystick = () => {
-      this.joystickActive = false; this.joystickDX = 0; this.joystickDY = 0;
-      thumb.style.transform = 'translate(0,0)';
-    };
-
-    zone.addEventListener('pointerdown', e => {
-      this.joystickActive = true; this.joystickId = e.pointerId;
-      zone.setPointerCapture(e.pointerId);
-    });
-    zone.addEventListener('pointermove', e => {
-      if (!this.joystickActive || e.pointerId !== this.joystickId) return;
-      const rect = zone.getBoundingClientRect();
-      const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
-      let dx = e.clientX - cx, dy = e.clientY - cy;
-      const dist = Math.hypot(dx, dy), maxR = 30;
-      if (dist > maxR) { dx = dx/dist*maxR; dy = dy/dist*maxR; }
-      this.joystickDX = dx/maxR; this.joystickDY = dy/maxR;
-      thumb.style.transform = `translate(${dx}px,${dy}px)`;
-    });
-    zone.addEventListener('pointerup', resetJoystick);
-    zone.addEventListener('pointercancel', resetJoystick);
+  // === 摇杆 ===
+  _initJoy(){
+    const z=document.getElementById('joy-zone'), k=document.getElementById('joy-knob'); if(!z||!k)return;
+    const rst=()=>{this.joyOn=0;this.joyDX=0;this.joyDY=0;k.style.transform='translate(0,0)'};
+    z.addEventListener('pointerdown',e=>{this.joyOn=1;this.joyID=e.pointerId;z.setPointerCapture(e.pointerId)});
+    z.addEventListener('pointermove',e=>{if(!this.joyOn||e.pointerId!==this.joyID)return;
+      const r=z.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+      let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy),mr=35;
+      if(d>mr){dx=dx/d*mr;dy=dy/d*mr;} this.joyDX=dx/mr;this.joyDY=dy/mr;k.style.transform=`translate(${dx}px,${dy}px)`});
+    z.addEventListener('pointerup',rst);z.addEventListener('pointercancel',rst);
   },
 
   // === 状态切换 ===
-  startSelect() {
-    this.state = 'select';
-    document.getElementById('title-screen').style.display = 'none';
-    document.getElementById('select-screen').style.display = 'flex';
-    document.getElementById('result-screen').style.display = 'none';
-    document.getElementById('hud').style.display = 'none';
+  startSelect(){
+    this.state='select';
+    document.getElementById('title-screen').style.display='none';
+    document.getElementById('select-screen').style.display='flex';
+    document.getElementById('result-screen').style.display='none';
+    document.getElementById('hud').style.display='none';
+    document.getElementById('skill-bar').style.display='none';
   },
-
-  startBattle() {
-    this.state = 'battle';
-    document.getElementById('select-screen').style.display = 'none';
-    document.getElementById('result-screen').style.display = 'none';
-    document.getElementById('hud').style.display = 'flex';
-    if (this.isMobile) document.getElementById('touch-controls').style.display = 'block';
-    this._initPlayer();
-    this.enemies = []; this.bullets = []; this.particles = []; this.texts = [];
-    this.wave = 1; this.score = 0; this.kills = 0; this.combo = 0; this.maxCombo = 0;
-    this.waveTimer = 120; this.enemiesToSpawn = 0; this.spawnTimer = 0; this.bossActive = false;
-    this._updateHUD();
-    this._startWave();
+  startBattle(){
+    this.state='battle';
+    document.getElementById('select-screen').style.display='none';
+    document.getElementById('result-screen').style.display='none';
+    document.getElementById('hud').style.display='block';
+    document.getElementById('skill-bar').style.display='flex';
+    if(this.isMobile)document.getElementById('touch-pad').style.display='block';
+    this._initPlayer(); this.enemies=[];this.bullets=[];this.particles=[];this.texts=[];this.items=[];
+    this.wave=1;this.score=0;this.kills=0;this.combo=0;this.maxCombo=0;this.shake=0;this.slowMo=0;
+    this.waveCD=120;this.wRemain=0;this.spawnCD=0;this.bossOn=false;
+    for(const k in this.pfx)this.pfx[k].dur=0;
+    this._updHUD(); this._startWave();
   },
-
-  _initPlayer() {
-    const h = this.heroes[this.selectedHero];
-    this.player = {
-      x: 400, y: 400, r: 14,
-      hp: h.hp, maxHp: h.hp,
-      speed: h.speed,
-      atkDmg: h.atkDmg, atkSpeed: h.atkSpeed, atkRange: h.atkRange,
-      atkCD: 0,
-      skills: {
-        q: {...h.skills.q},
-        e: {...h.skills.e},
-        r: {...h.skills.r}
-      },
-      ultimate: 0, maxUltimate: 100,
-      dodgeCD: 0, dodgeMax: 60,
-      shield: 0, shieldTimer: 0,
-      stealth: 0,
-      color: h.color, glow: h.glow,
-      invincible: 0,
-      dash: null, // {dx,dy,speed,remaining}
-      heroId: h.id
+  _initPlayer(){
+    const h=this.heroes[this.selHero];
+    this.player={
+      x:this.map.w/2,y:this.map.h/2,r:16,hp:h.hp,mhp:h.hp,spd:h.spd,
+      atk:h.atk,atkSpd:h.atkSpd,atkRng:h.atkRng,atkCD:0,
+      q:{...h.q,cur:0},e:{...h.e,cur:0},r:{...h.r,cur:0},
+      ult:0,ultMax:100,
+      dodgeCD:0,dodgeMax:55,
+      shield:0,shieldT:0,stealth:0,invT:0,
+      color:h.color,gcol:h.gcol,scol:h.scol,hid:h.id,
+      dash:null,angle:0,animT:0
     };
-    this.camera.x = this.player.x - this.W/2;
-    this.camera.y = this.player.y - this.H/2;
+    this.cam.x=this.player.x-this.W/2;this.cam.y=this.player.y-this.H/2;
   },
 
   // === 波次 ===
-  _startWave() {
-    const isBoss = this.wave % 5 === 0;
-    this.bossActive = isBoss;
-    if (isBoss) {
-      this.enemiesToSpawn = 1;
-      this._showAnnouncement(`⚠ BOSS 来袭 — 第 ${this.wave} 波 ⚠`);
-    } else {
-      this.enemiesToSpawn = 3 + Math.floor(this.wave * 1.5);
-      this._showAnnouncement(`第 ${this.wave} 波`);
-    }
-    this.waveTimer = 0;
-    this.enemiesRemaining = this.enemiesToSpawn;
-    this.spawnTimer = 0;
+  _startWave(){
+    const boss=this.wave%5===0; this.bossOn=boss;
+    this.wRemain=this.wSpawn=boss?1:3+Math.floor(this.wave*1.7);
+    this.spawnCD=0;
+    this._announce(boss?`⚠ BOSS 来袭 — 第 ${this.wave} 波 ⚠`:`第 ${this.wave} 波`,boss?'#ff4060':'#ffd060');
   },
-
-  _spawnEnemy(isBoss) {
-    const angle = Math.random() * Math.PI * 2;
-    const dist = 400 + Math.random() * 200;
-    const ex = this.player.x + Math.cos(angle) * dist;
-    const ey = this.player.y + Math.sin(angle) * dist;
-
-    if (isBoss) {
-      this.enemies.push({
-        x: ex, y: ey, r: 28,
-        hp: 80 + this.wave * 40, maxHp: 80 + this.wave * 40,
-        speed: 1.0 + this.wave * 0.1,
-        dmg: 12 + this.wave * 2,
-        atkCD: 0, atkDelay: 60,
-        color: '#ff2060', glow: '#ff4080',
-        isBoss: true, state: 'chase',
-        patrolAngle: 0, patrolTimer: 0
-      });
-    } else {
-      const types = [
-        { color: '#ff6040', glow: '#ff8060' },
-        { color: '#e040d0', glow: '#f060e0' },
-        { color: '#4080ff', glow: '#60a0ff' }
+  _spawnEnemy(boss){
+    const a=Math.random()*Math.PI*2,d=450+Math.random()*300;
+    let ex=this.player.x+Math.cos(a)*d,ey=this.player.y+Math.sin(a)*d;
+    ex=Math.max(40,Math.min(this.map.w-40,ex));ey=Math.max(40,Math.min(this.map.h-40,ey));
+    if(boss){
+      this.enemies.push({x:ex,y:ey,r:34,hp:120+this.wave*50,mhp:120+this.wave*50,spd:.9+this.wave*.08,
+        dmg:15+this.wave*3,atkCD:0,atkDly:50,boss:1,type:'boss',color:'#ff2050',gcol:'#ff5080',phase:0});
+    }else{
+      const types=[
+        {name:'grunt',color:'#ff6040',gcol:'#ff9070',r:13,hp:18+this.wave*9,spd:1.1+this.wave*.12,dmg:7+this.wave,atkDly:55},
+        {name:'mage',color:'#c050e0',gcol:'#e080f0',r:12,hp:13+this.wave*6,spd:.9+this.wave*.08,dmg:10+this.wave,atkDly:70,shoots:1},
+        {name:'tank',color:'#4080ff',gcol:'#60a0ff',r:18,hp:30+this.wave*15,spd:.7+this.wave*.05,dmg:5+this.wave,atkDly:80},
+        {name:'fast',color:'#e0c040',gcol:'#f0e060',r:10,hp:10+this.wave*5,spd:1.8+this.wave*.1,dmg:5+this.wave,atkDly:40},
       ];
-      const t = types[Math.floor(Math.random() * types.length)];
-      this.enemies.push({
-        x: ex, y: ey, r: 12 + Math.random() * 6,
-        hp: 15 + this.wave * 8, maxHp: 15 + this.wave * 8,
-        speed: 1.2 + this.wave * 0.15,
-        dmg: 6 + this.wave,
-        atkCD: 0, atkDelay: 50 + Math.random() * 30,
-        color: t.color, glow: t.glow,
-        isBoss: false, state: 'chase',
-        patrolAngle: 0, patrolTimer: 0
-      });
+      const t=types[Math.floor(Math.random()*types.length)];
+      this.enemies.push({...t,x:ex,y:ey,r:t.r,hp:t.hp,mhp:t.hp,spd:t.spd,dmg:t.dmg,atkCD:0,atkDly:t.atkDly,
+        color:t.color,gcol:t.gcol,type:t.name,shoots:t.shoots||0,boss:0,ptA:0,ptT:0});
     }
   },
+  _announce(msg,color){
+    this.texts.push({t:msg,x:this.W/2,y:this.H/3,l:150,c:color||'#fff',s:24,vy:-.8,ws:0});
+    // 生成浮动文字特效
+    for(let i=0;i<20;i++)this.particles.push({x:this.W/2+(Math.random()-.5)*200,y:this.H/3+(Math.random()-.5)*40,vx:(Math.random()-.5)*2,vy:-1-Math.random()*2,l:30+Math.random()*30,ml:60,c:color||'#ffd060',r:1+Math.random()*2,ws:1});
+  },
 
-  _showAnnouncement(msg) {
-    this.texts.push({ text: msg, x: this.W/2, y: this.H/3, life: 120, color: '#fff', size: 22, vy: -1 });
+  // === 道具 ===
+  _spawnItem(){
+    if(this.items.length>=3)return;
+    const types=['heal','pow','spd','inv'];
+    const t=types[Math.floor(Math.random()*types.length)];
+    const a=Math.random()*Math.PI*2,d=200+Math.random()*350;
+    let ix=this.player.x+Math.cos(a)*d,iy=this.player.y+Math.sin(a)*d;
+    ix=Math.max(60,Math.min(this.map.w-60,ix));iy=Math.max(60,Math.min(this.map.h-60,iy));
+    const icons={heal:'❤️',pow:'⚡',spd:'💨',inv:'⭐'};
+    const colors={heal:'#ff6080',pow:'#ffe060',spd:'#60ffe0',inv:'#ffe060'};
+    this.items.push({x:ix,y:iy,r:14,type:t,icon:icons[t],color:colors[t],life:600,bob:0});
   },
 
   // === 主循环 ===
-  _loop(time) {
-    this.dt = Math.min((time - this.lastTime) / 16.67, 5); // 归一化到60fps
-    this.lastTime = time;
-    this.gameTime++;
-
-    if (this.state === 'battle') {
-      this._update();
-    }
-
+  _loop(time){
+    this.dt=Math.min((time-this.lt)/16.67,4);this.lt=time;this.t++;
+    if(this.state==='battle')this._update();
     this._render();
-    requestAnimationFrame(t => this._loop(t));
+    requestAnimationFrame(t=>this._loop(t));
+  },
+  _update(){
+    const p=this.player; if(!p)return;
+    this._input(); this._updatePlayer(); this._updateEnemies();
+    this._updateBullets(); this._updateParticles(); this._updateTexts();
+    this._updateItems(); this._updateWave(); this._updateCamera();
+    this._updatePFX(); this._updHUD();
   },
 
-  // === 更新逻辑 ===
-  _update() {
-    const p = this.player;
-    if (!p) return;
-
-    this._updateInput();
-    this._updatePlayer();
-    this._updateEnemies();
-    this._updateBullets();
-    this._updateParticles();
-    this._updateTexts();
-    this._updateWave();
-    this._updateCamera();
-    this._updateHUD();
-  },
-
-  _updateInput() {
-    // 触屏移动
-    if (this.joystickActive) {
-      this.keys['w'] = this.joystickDY < -0.3;
-      this.keys['s'] = this.joystickDY > 0.3;
-      this.keys['a'] = this.joystickDX < -0.3;
-      this.keys['d'] = this.joystickDX > 0.3;
+  // === 输入 ===
+  _input(){
+    if(this.joyOn){
+      this.keys['w']=this.joyDY<-.25;this.keys['s']=this.joyDY>.25;
+      this.keys['a']=this.joyDX<-.25;this.keys['d']=this.joyDX>.25;
     }
   },
-
-  touchSkill(key) {
-    if (this.state !== 'battle') return;
-    this._useSkill(key);
+  useSkill(key){
+    if(this.state!=='battle'||!this.player)return;
+    const p=this.player;
+    if(key==='atk'){ if(p.atkCD<=0)this._basicAtk(); return; }
+    if(key==='dodge'){ this._dodge(); return; }
+    this._castSkill(key);
+  },
+  _dodge(){
+    const p=this.player; if(p.dodgeCD>0||p.dash)return;
+    let ax=0,ay=0;
+    if(this.keys['w']||this.keys['arrowup'])ay-=1;
+    if(this.keys['s']||this.keys['arrowdown'])ay+=1;
+    if(this.keys['a']||this.keys['arrowleft'])ax-=1;
+    if(this.keys['d']||this.keys['arrowright'])ax+=1;
+    if(ax===0&&ay===0){ax=Math.cos(p.angle);ay=Math.sin(p.angle);}
+    const len=Math.hypot(ax,ay)||1;
+    p.dash={dx:ax/len,dy:ay/len,spd:10,rem:9};p.dodgeCD=p.dodgeMax;p.invT=9;
+    this._spawnBurst(p.x,p.y,p.gcol,8);
   },
 
-  touchAtk() {
-    if (this.state !== 'battle') return;
-    this.keys['mouse'] = true;
-    // 触屏自动瞄准最近敌人
-    const p = this.player;
-    let nearest = null, nd = Infinity;
-    for (const e of this.enemies) {
-      const d = Math.hypot(e.x - p.x, e.y - p.y);
-      if (d < nd) { nd = d; nearest = e; }
-    }
-    if (nearest && nd < 500) {
-      this.mouseWorld.x = nearest.x;
-      this.mouseWorld.y = nearest.y;
-    }
-  },
-
-  _updatePlayer() {
-    const p = this.player;
-    const h = this.heroes[p.heroId];
+  // === 玩家更新 ===
+  _updatePlayer(){
+    const p=this.player,h=this.heroes[p.hid];
+    p.invT=Math.max(0,p.invT-1);
+    p.shieldT=Math.max(0,p.shieldT-1);if(p.shieldT<=0)p.shield=0;
+    p.stealth=Math.max(0,p.stealth-1);
+    p.dodgeCD=Math.max(0,p.dodgeCD-1);
+    p.atkCD=Math.max(0,p.atkCD-1);
+    for(const k of['q','e','r'])p[k].cur=Math.max(0,p[k].cur-1);
+    // 隐身计时
+    if(p.stealth>0){p.stealth--;if(p.stealth<=0&&p._stealthDmg){p.atk=p._stealthDmg;p._stealthDmg=0;}}
 
     // 冲刺中
-    if (p.dash) {
-      p.x += p.dash.dx * p.dash.speed;
-      p.y += p.dash.dy * p.dash.speed;
-      p.dash.remaining--;
-      if (p.dash.remaining <= 0) p.dash = null;
-      p.invincible = Math.max(0, p.invincible - 1);
-      // 冲刺粒子
-      if (this.gameTime % 2 === 0) {
-        this.particles.push({
-          x: p.x, y: p.y, vx: -p.dash.dx*2+Math.random()*2-1, vy: -p.dash.dy*2+Math.random()*2-1,
-          life: 10+Math.random()*10, maxLife: 20, color: p.glow, r: 2+Math.random()*3
-        });
-      }
+    if(p.dash){
+      let nx=p.x+p.dash.dx*p.dash.spd*this.dt,ny=p.y+p.dash.dy*p.dash.spd*this.dt;
+      if(!this._collides(nx,ny,p.r)){p.x=nx;p.y=ny;}
+      p.dash.rem--; if(p.dash.rem<=0)p.dash=null;
+      if(this.t%3===0)this.particles.push({x:p.x,y:p.y,vx:-p.dash.dx*3+(Math.random()-.5)*2,vy:-p.dash.dy*3+(Math.random()-.5)*2,l:8+Math.random()*10,ml:18,c:p.gcol,r:2+Math.random()*3,ws:0});
       return;
     }
-
     // 移动
-    let mx = 0, my = 0;
-    if (this.keys['w'] || this.keys['arrowup']) my -= 1;
-    if (this.keys['s'] || this.keys['arrowdown']) my += 1;
-    if (this.keys['a'] || this.keys['arrowleft']) mx -= 1;
-    if (this.keys['d'] || this.keys['arrowright']) mx += 1;
-    if (mx !== 0 || my !== 0) {
-      const len = Math.hypot(mx, my);
-      p.x += (mx/len) * p.speed * this.dt;
-      p.y += (my/len) * p.speed * this.dt;
+    let mx=0,my=0;
+    if(this.keys['w']||this.keys['arrowup'])my-=1;
+    if(this.keys['s']||this.keys['arrowdown'])my+=1;
+    if(this.keys['a']||this.keys['arrowleft'])mx-=1;
+    if(this.keys['d']||this.keys['arrowright'])mx+=1;
+    const spd=p.spd*(this.pfx.spd.dur>0?this.pfx.spd.mult:1);
+    if(mx!==0||my!==0){
+      const len=Math.hypot(mx,my);p.angle=Math.atan2(my,mx);
+      let nx=p.x+mx/len*spd*this.dt,ny=p.y+my/len*spd*this.dt;
+      // 碰撞检测(分开X和Y)
+      if(!this._collides(nx,p.y,p.r))p.x=nx;
+      if(!this._collides(p.x,ny,p.r))p.y=ny;
+      p.animT+=this.dt;
     }
-
-    // 无敌时间
-    p.invincible = Math.max(0, p.invincible - 1);
-    // 护盾
-    if (p.shieldTimer > 0) p.shieldTimer--;
-    else p.shield = 0;
-    // 隐身
-    if (p.stealth > 0) p.stealth--;
-
-    // 闪避
-    p.dodgeCD = Math.max(0, p.dodgeCD - 1);
-    if (this.keys[' '] && p.dodgeCD <= 0) {
-      const angle = Math.atan2(my, mx) || (Math.random()*Math.PI*2);
-      p.dash = { dx: Math.cos(angle), dy: Math.sin(angle), speed: 8, remaining: 10 };
-      p.dodgeCD = p.dodgeMax;
-      p.invincible = 10;
-      this.keys[' '] = false;
-    }
-
+    // 鼠标世界坐标
+    this.mx=this.mouse.x+this.cam.x;this.my=this.mouse.y+this.cam.y;
     // 普攻
-    p.atkCD = Math.max(0, p.atkCD - 1);
-    if ((this.mouse.down || this.keys['mouse']) && p.atkCD <= 0) {
-      this._basicAttack();
-      p.atkCD = p.atkSpeed;
-      this.keys['mouse'] = false;
+    if(this.mouse.down&&p.atkCD<=0)this._basicAtk();
+    // 技能键
+    if(this.keys['q']){this._castSkill('q');this.keys['q']=0;}
+    if(this.keys['e']){this._castSkill('e');this.keys['e']=0;}
+    if(this.keys['r']){this._castSkill('r');this.keys['r']=0;}
+    if(this.keys[' ']){this._dodge();this.keys[' ']=0;}
+  },
+
+  _collides(x,y,r){
+    for(const w of this.map.walls){
+      if(x+r>w.x&&x-r<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h)return true;
     }
+    for(const c of this.map.cols){
+      if(Math.hypot(x-c.x,y-c.y)<r+c.r)return true;
+    }
+    return false;
+  },
 
-    // 技能
-    if (this.keys['q']) { this._useSkill('q'); this.keys['q'] = false; }
-    if (this.keys['e']) { this._useSkill('e'); this.keys['e'] = false; }
-    if (this.keys['r']) { this._useSkill('r'); this.keys['r'] = false; }
+  _basicAtk(){
+    const p=this.player,h=this.heroes[p.hid];
+    const dx=this.mx-p.x,dy=this.my-p.y,dist=Math.hypot(dx,dy)||1;
+    const isRanged=p.atkRng>150;
+    if(isRanged){
+      this.bullets.push({x:p.x,y:p.y,vx:dx/dist*10,vy:dy/dist*10,dmg:p.atk*(this.pfx.pow.dur>0?2:1),r:4,c:p.color,l:p.atkRng/10,pierce:p.hid==='rin',fp:1});
+    }else{
+      const bx=p.x+dx/dist*35,by=p.y+dy/dist*35;
+      for(const e of this.enemies)if(Math.hypot(e.x-bx,e.y-by)<p.atkRng+15)this._dmgEnemy(e,p.atk*(this.pfx.pow.dur>0?2:1),bx,by);
+      for(let i=0;i<6;i++)this.particles.push({x:bx,y:by,vx:dx/dist*3+Math.random()*2-1,vy:dy/dist*3+Math.random()*2-1,l:6+Math.random()*8,ml:14,c:p.gcol,r:2+Math.random()*3,ws:0});
+    }
+    p.atkCD=p.atkSpd;
+    p.ult=Math.min(p.ultMax,p.ult+3);
+    this._snd('atk');
+  },
 
+  _castSkill(key){
+    const p=this.player,s=p[key];if(!s||s.cur>0)return;
+    const h=this.heroes[p.hid],os=h[key];s.cur=os.cd;
+    p.ult=Math.min(p.ultMax,p.ult+10);
+
+    switch(p.hid){
+    case'kai':
+      if(key==='q'){const a=Math.atan2(this.my-p.y,this.mx-p.x);p.dash={dx:Math.cos(a),dy:Math.sin(a),spd:11,rem:14};p.invT=14;
+        for(const e of this.enemies)if(Math.hypot(e.x-p.x,e.y-p.y)<os.dash)this._dmgEnemy(e,os.dmg,e.x,e.y);
+        this._spawnBurst(p.x,p.y,p.gcol,25);}
+      else if(key==='e'){for(const e of this.enemies)if(Math.hypot(e.x-p.x,e.y-p.y)<os.aoe)this._dmgEnemy(e,os.dmg,e.x,e.y);
+        this._spawnCircle(p.x,p.y,os.aoe,p.gcol,40);}
+      else if(key==='r'){for(const e of this.enemies)if(Math.hypot(e.x-p.x,e.y-p.y)<os.aoe)this._dmgEnemy(e,os.dmg,e.x,e.y);
+        this._spawnBurst(p.x,p.y,'#ff8040',60);this.shake=15;this.slowMo=8;}
+      break;
+    case'rin':
+      if(key==='q'){const a=Math.atan2(this.my-p.y,this.mx-p.x);
+        this.bullets.push({x:p.x,y:p.y,vx:Math.cos(a)*14,vy:Math.sin(a)*14,dmg:os.dmg,r:6,c:'#ffe040',l:50,pierce:1,fp:1});
+        this._spawnBurst(p.x,p.y,'#ffe040',10);}
+      else if(key==='e'){const a=Math.atan2(this.my-p.y,this.mx-p.x);
+        let nx=p.x+Math.cos(a)*os.tp,ny=p.y+Math.sin(a)*os.tp;
+        if(!this._collides(nx,ny,p.r)){p.x=nx;p.y=ny;}this._spawnBurst(p.x,p.y,'#ffe040',20);}
+      else if(key==='r'){for(let i=0;i<10;i++)setTimeout(()=>{if(this.state!=='battle')return;
+        const rx=p.x+(Math.random()-.5)*os.aoe*2,ry=p.y+(Math.random()-.5)*os.aoe*2;
+        for(const e of this.enemies)if(Math.hypot(e.x-rx,e.y-ry)<55)this._dmgEnemy(e,os.dmg/10,rx,ry);
+        this._spawnBurst(rx,ry,'#ffe040',10);},i*180);}
+      break;
+    case'zero':
+      if(key==='q'){let near=null,nd=Infinity;
+        for(const e of this.enemies){const d=Math.hypot(e.x-p.x,e.y-p.y);if(d<nd&&d<450){nd=d;near=e;}}
+        if(near){const a=Math.atan2(near.y-p.y,near.x-p.x);p.x=near.x-Math.cos(a)*35;p.y=near.y-Math.sin(a)*35;
+          p._stealthDmg=p.atk*2;setTimeout(()=>{if(p)p.atk=h.atk*(this.pfx.pow.dur>0?2:1);},2500);p.atk=h.atk*2.5;}
+        this._spawnBurst(p.x,p.y,'#a060ff',20);}
+      else if(key==='e'){const a=Math.atan2(this.my-p.y,this.mx-p.x);
+        for(const e of this.enemies){const ea=Math.atan2(e.y-p.y,e.x-p.x);let diff=ea-a;
+          while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
+          if(Math.abs(diff)<os.arc/2*Math.PI/180&&Math.hypot(e.x-p.x,e.y-p.y)<120){
+            let dmg=os.dmg;const fd=Math.abs(Math.atan2(e.y-p.y,e.x-p.x)-Math.atan2(p.y-e.y,p.x-e.x));
+            if(fd<Math.PI/3)dmg*=1.5;this._dmgEnemy(e,dmg,e.x,e.y);}}
+        this._spawnArc(p.x,p.y,a,os.arc,'#a060ff',25);}
+      else if(key==='r'){p.stealth=os.stealth/16.67;p._stealthDmg=os.dmg;setTimeout(()=>{if(p){p.atk=h.atk*(this.pfx.pow.dur>0?2:1);p._stealthDmg=0;}},5200);p.atk=os.dmg;
+        this._spawnBurst(p.x,p.y,'#a060ff',35);}
+      break;
+    case'yu':
+      if(key==='q'){p.shield=os.shield;p.shieldT=os.dur;this._spawnCircle(p.x,p.y,50,'#40ffd0',25);}
+      else if(key==='e'){p.hp=Math.min(p.mhp,p.hp+os.heal);this._spawnCircle(p.x,p.y,40,'#40ffd0',15);
+        this.texts.push({t:'+'+os.heal,x:this.W/2,y:this.H/2-40,l:40,c:'#40ffd0',s:18,vy:-1.5,ws:0});}
+      else if(key==='r'){p.shield=Math.max(p.shield,os.shield);p.shieldT=Math.max(p.shieldT,360);
+        for(const e of this.enemies)if(Math.hypot(e.x-p.x,e.y-p.y)<os.aoe){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*os.kb;e.y+=Math.sin(a)*os.kb;this._dmgEnemy(e,12,e.x,e.y);}
+        this._spawnBurst(p.x,p.y,'#40ffd0',50);this.shake=10;}
+      break;
+    }
+    this._snd('skill');
+  },
+
+  _dmgEnemy(e,dmg,fx,fy){
+    if(this.pfx.inv.dur>0)dmg*=1;//无敌时不变
+    e.hp-=dmg*(this.pfx.pow.dur>0?this.pfx.pow.mult:1);
+    this._spawnBurst(fx||e.x,fy||e.y,'#ffff60',3);
+    this.texts.push({t:Math.round(dmg)+'',x:fx||e.x,y:(fy||e.y)-15,l:35,c:'#fff',s:14,vy:-2.5,ws:1});
+    if(e.hp<=0){this.kills++;this.combo++;this.comboT=100;if(this.combo>this.maxCombo)this.maxCombo=this.combo;
+      const bonus=e.boss?800:100*(1+Math.floor(this.combo/5));this.score+=bonus;
+      p.ult=Math.min(p.ultMax,p.ult+(e.boss?35:6));
+      this._spawnBurst(e.x,e.y,e.gcol,e.boss?40:12);
+      if(e.boss){this.shake=18;this._spawnItem();}
+      if(Math.random()<.15)this._spawnItem();
+      this.wRemain--;this._snd('kill');}
+    else{this._snd('hit');}
+  },
+
+  // === 敌人 ===
+  _updateEnemies(){
+    const p=this.player;
+    for(const e of this.enemies){
+      const dx=p.x-e.x,dy=p.y-e.y,dist=Math.hypot(dx,dy)||1;
+      if(p.stealth>0){e.ptT--;if(e.ptT<=0){e.ptA=Math.random()*Math.PI*2;e.ptT=50+Math.random()*70;}
+        e.x+=Math.cos(e.ptA)*e.spd*.25;e.y+=Math.sin(e.ptA)*e.spd*.25;continue;}
+      // 移动
+      if(dist>e.r+p.r+8){let nx=e.x+dx/dist*e.spd*this.dt,ny=e.y+dy/dist*e.spd*this.dt;
+        if(!this._collides(nx,e.y,e.r))e.x=nx;if(!this._collides(e.x,ny,e.r))e.y=ny;}
+      // 攻击
+      e.atkCD=Math.max(0,e.atkCD-1);
+      if(dist<e.r+p.r+15&&e.atkCD<=0&&p.invT<=0){
+        if(p.shield>0){const bl=Math.min(p.shield,e.dmg);p.shield-=bl;const rm=e.dmg-bl;if(rm>0)p.hp-=rm;}
+        else p.hp-=e.dmg;
+        e.atkCD=e.atkDly;this._spawnBurst(p.x,p.y,'#ff4060',4);this._snd('hurt');
+        if(p.hp<=0){p.hp=0;this._gameOver();return;}
+      }
+      // 法师射弹
+      if(e.shoots&&e.atkCD<=0&&dist<350){
+        this.bullets.push({x:e.x,y:e.y,vx:dx/dist*4,vy:dy/dist*4,dmg:e.dmg,r:5,c:'#e040d0',l:90,pierce:0,fp:0});
+        e.atkCD=e.atkDly;
+      }
+    }
+    this.enemies=this.enemies.filter(e=>e.hp>0);
+  },
+
+  _updateBullets(){
+    for(let i=this.bullets.length-1;i>=0;i--){
+      const b=this.bullets[i];b.x+=b.vx*this.dt;b.y+=b.vy*this.dt;b.l--;
+      if(b.fp){for(const e of this.enemies)if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r+6){this._dmgEnemy(e,b.dmg,b.x,b.y);if(!b.pierce){b.l=0;break;}}}
+      if(b.l<=0||b.x<0||b.x>this.map.w||b.y<0||b.y>this.map.h)this.bullets.splice(i,1);
+    }
+  },
+
+  _updateParticles(){for(let i=this.particles.length-1;i>=0;i--){const p=this.particles[i];p.x+=p.vx;p.y+=p.vy;p.l--;if(p.l<=0)this.particles.splice(i,1);}},
+
+  _updateTexts(){for(let i=this.texts.length-1;i>=0;i--){const t=this.texts[i];t.l--;if(t.vy)t.y+=t.vy;if(t.l<=0)this.texts.splice(i,1);}},
+
+  _updateItems(){
+    for(const it of this.items){it.life--;it.bob=Math.sin(this.t*.05)*4;
+      const dist=Math.hypot(this.player.x-it.x,this.player.y-it.y);
+      if(dist<it.r+this.player.r+10){this._pickItem(it);it.life=0;}}
+    this.items=this.items.filter(i=>i.life>0);
+  },
+
+  _pickItem(it){
+    const p=this.player;
+    switch(it.type){
+      case'heal':p.hp=Math.min(p.mhp,p.hp+30);this._showNotify('❤️ 恢复 30 HP');break;
+      case'pow':this.pfx.pow.dur=600;this._showNotify('⚡ 攻击翻倍 10秒');break;
+      case'spd':this.pfx.spd.dur=600;this._showNotify('💨 速度提升 10秒');break;
+      case'inv':this.pfx.inv.dur=300;p.invT=300;this._showNotify('⭐ 无敌 5秒');break;
+    }
+    this._spawnBurst(it.x,it.y,it.color,15);
+    this._snd('skill');
+  },
+
+  _showNotify(msg){
+    const el=document.createElement('div');el.className='item-notify';el.textContent=msg;
+    document.getElementById('ui').appendChild(el);
+    setTimeout(()=>el.remove(),800);
+  },
+
+  _updatePFX(){for(const k in this.pfx){if(this.pfx[k].dur>0)this.pfx[k].dur--;}},
+
+  _updateWave(){
+    if(this.wRemain<=0&&this.enemies.length===0){this.wave++;this._startWave();this.player.hp=Math.min(this.player.mhp,this.player.hp+20);return;}
+    this.spawnCD--;if(this.wRemain>0&&this.spawnCD<=0){this._spawnEnemy(this.bossOn);this.wRemain--;this.spawnCD=this.bossOn?999:35+Math.random()*35;}
+    if(this.comboT>0){this.comboT--;if(this.comboT<=0)this.combo=0;}
+  },
+
+  _updateCamera(){
+    this.cam.tx=this.player.x-this.W/2;this.cam.ty=this.player.y-this.H/2;
+    this.cam.x+=(this.cam.tx-this.cam.x)*.12;this.cam.y+=(this.cam.ty-this.cam.y)*.12;
+    if(this.shake>0)this.shake--;
+    if(this.slowMo>0)this.slowMo--;
+  },
+
+  _updHUD(){
+    const p=this.player;if(!p)return;
+    document.getElementById('hud-wave').textContent=`第 ${this.wave} 波`;
+    document.getElementById('hud-score').textContent=`积分 ${this.score}`;
+    document.getElementById('hud-combo').textContent=this.combo>=3?`🔥 ${this.combo} 连击!`:'';
+    document.getElementById('hud-kills').textContent=`击杀 ${this.kills}`;
+    document.getElementById('hud-best').textContent=`最佳 ${Math.max(this.bestScore,this.score)}`;
+    document.getElementById('hp-fill').style.width=(p.hp/p.mhp*100)+'%';
+    document.getElementById('hp-text').textContent=`HP ${Math.round(p.hp)}/${p.mhp}`+(p.shield>0?` 🛡${Math.round(p.shield)}`:'');
+    document.getElementById('ult-fill').style.width=p.ult+'%';
     // 技能冷却
-    for (const k of ['q','e','r']) {
-      p.skills[k].curCd = Math.max(0, p.skills[k].curCd - 1);
+    for(const k of['q','e','r']){
+      const el=document.getElementById('sk-'+k);if(!el)continue;
+      const s=p[k],h=this.heroes[p.hid];const mx=h[k].cd||1;
+      const pct=s.cur/mx*100;
+      const cdEl=el.querySelector('.sk-cd');if(cdEl)cdEl.style.height=pct+'%';
+      el.classList.toggle('ready',s.cur<=0);
     }
   },
 
-  _basicAttack() {
-    const p = this.player;
-    const h = this.heroes[p.heroId];
-    const targetX = this.mouseWorld.x, targetY = this.mouseWorld.y;
-    const dx = targetX - p.x, dy = targetY - p.y;
-    const dist = Math.hypot(dx, dy) || 1;
-
-    // 生成子弹
-    const isRanged = p.atkRange > 150;
-    if (isRanged) {
-      this.bullets.push({
-        x: p.x, y: p.y, vx: dx/dist*8, vy: dy/dist*8,
-        dmg: p.atkDmg, r: 3, color: p.color, life: p.atkRange/8,
-        pierce: (p.heroId==='rin'), fromPlayer: true
-      });
-    } else {
-      // 近战：判定前方区域
-      const bx = p.x + dx/dist * 35, by = p.y + dy/dist * 35;
-      for (const e of this.enemies) {
-        if (Math.hypot(e.x - bx, e.y - by) < p.atkRange) {
-          this._damageEnemy(e, p.atkDmg, bx, by);
-        }
-      }
-      // 近战特效
-      for (let i=0;i<5;i++) {
-        this.particles.push({
-          x: bx, y: by, vx: dx/dist*3+Math.random()*3-1.5, vy: dy/dist*3+Math.random()*3-1.5,
-          life: 8+Math.random()*8, maxLife: 16, color: p.glow, r: 2+Math.random()*3
-        });
-      }
-    }
-    this._playSound('atk');
+  _gameOver(){
+    this.state='result';
+    document.getElementById('hud').style.display='none';
+    document.getElementById('skill-bar').style.display='none';
+    document.getElementById('touch-pad').style.display='none';
+    const ranks=[{min:0,n:'青铜',i:'🥉',c:'#cd7f32'},{min:600,n:'白银',i:'🥈',c:'#c0c0c0'},{min:2000,n:'黄金',i:'🥇',c:'#ffd700'},{min:5000,n:'铂金',i:'💎',c:'#e0d0ff'},{min:10000,n:'钻石',i:'💠',c:'#80d0ff'},{min:20000,n:'大师',i:'👑',c:'#ff5080'}];
+    let rk=ranks[0];for(const r of ranks)if(this.score>=r.min)rk=r;
+    document.getElementById('res-title').innerHTML=`<span style="color:${rk.c}">${rk.n}</span>`;
+    document.getElementById('res-rank').textContent=rk.i;
+    document.getElementById('res-stats').innerHTML=`积分: <strong>${this.score}</strong><br>击杀: ${this.kills} | 最高连击: ${this.maxCombo}<br>到达第 <strong>${this.wave}</strong> 波<br>英雄: ${this.heroes[this.selHero].name}`;
+    document.getElementById('result-screen').style.display='flex';
+    if(this.score>this.bestScore){this.bestScore=this.score;localStorage.setItem('rift_best2',this.score);}
+    this._snd('end');
   },
 
-  _useSkill(key) {
-    const p = this.player;
-    const s = p.skills[key];
-    if (!s || s.curCd > 0) return;
-
-    const h = this.heroes[p.heroId];
-    const origS = h.skills[key];
-
-    s.curCd = origS.cd;
-
-    switch (p.heroId) {
-      case 'kai':
-        if (key === 'q') { // 烈焰突刺
-          const angle = Math.atan2(this.mouseWorld.y - p.y, this.mouseWorld.x - p.x);
-          p.dash = { dx: Math.cos(angle), dy: Math.sin(angle), speed: 10, remaining: 12 };
-          p.invincible = 12;
-          // 伤害沿途敌人
-          for (const e of this.enemies) {
-            if (Math.hypot(e.x - p.x, e.y - p.y) < 180) this._damageEnemy(e, origS.dmg, e.x, e.y);
-          }
-          this._spawnParticleBurst(p.x, p.y, p.color, 20);
-        } else if (key === 'e') { // 炽热旋斩
-          for (const e of this.enemies) {
-            if (Math.hypot(e.x - p.x, e.y - p.y) < origS.aoe) this._damageEnemy(e, origS.dmg, e.x, e.y);
-          }
-          this._spawnParticleCircle(p.x, p.y, origS.aoe, p.color, 30);
-        } else if (key === 'r') { // 炼狱狂怒
-          for (const e of this.enemies) {
-            if (Math.hypot(e.x - p.x, e.y - p.y) < origS.aoe) this._damageEnemy(e, origS.dmg, e.x, e.y);
-          }
-          this._spawnParticleBurst(p.x, p.y, p.color, 50);
-          this._screenShake(10);
-        }
-        break;
-
-      case 'rin':
-        if (key === 'q') { // 雷击弹
-          const angle = Math.atan2(this.mouseWorld.y - p.y, this.mouseWorld.x - p.x);
-          this.bullets.push({
-            x: p.x, y: p.y, vx: Math.cos(angle)*12, vy: Math.sin(angle)*12,
-            dmg: origS.dmg, r: 5, color: '#ffe040', life: 50, pierce: true, fromPlayer: true
-          });
-          this._spawnParticleBurst(p.x, p.y, '#ffe040', 8);
-        } else if (key === 'e') { // 闪步
-          const a = Math.atan2(this.mouseWorld.y - p.y, this.mouseWorld.x - p.x);
-          p.x += Math.cos(a) * origS.teleport;
-          p.y += Math.sin(a) * origS.teleport;
-          this._spawnParticleBurst(p.x, p.y, '#ffe040', 15);
-        } else if (key === 'r') { // 雷暴
-          for (let i=0;i<8;i++) {
-            setTimeout(() => {
-              if (this.state !== 'battle') return;
-              const rx = p.x + (Math.random()-0.5)*origS.aoe*2;
-              const ry = p.y + (Math.random()-0.5)*origS.aoe*2;
-              for (const e of this.enemies) {
-                if (Math.hypot(e.x - rx, e.y - ry) < 60) this._damageEnemy(e, origS.dmg/8, rx, ry);
-              }
-              this._spawnParticleBurst(rx, ry, '#ffe040', 12);
-            }, i*200);
-          }
-        }
-        break;
-
-      case 'zero':
-        if (key === 'q') { // 暗影步
-          let nearest = null, nd = Infinity;
-          for (const e of this.enemies) {
-            const d = Math.hypot(e.x - p.x, e.y - p.y);
-            if (d < nd && d < 400) { nd = d; nearest = e; }
-          }
-          if (nearest) {
-            const angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
-            p.x = nearest.x - Math.cos(angle) * 30;
-            p.y = nearest.y - Math.sin(angle) * 30;
-            p.atkDmg *= 2; // 下次攻击翻倍
-            setTimeout(() => { if(p)p.atkDmg = this.heroes[p.heroId].atkDmg; }, 2000);
-          }
-          this._spawnParticleBurst(p.x, p.y, '#9060f0', 15);
-        } else if (key === 'e') { // 虚空刃
-          const angle = Math.atan2(this.mouseWorld.y - p.y, this.mouseWorld.x - p.x);
-          for (const e of this.enemies) {
-            const eAngle = Math.atan2(e.y - p.y, e.x - p.x);
-            let diff = eAngle - angle;
-            while (diff > Math.PI) diff -= Math.PI*2;
-            while (diff < -Math.PI) diff += Math.PI*2;
-            if (Math.abs(diff) < origS.arc/2*Math.PI/180 && Math.hypot(e.x-p.x,e.y-p.y) < 100) {
-              let dmg = origS.dmg;
-              // 背刺判定
-              const facingDiff = Math.abs(Math.atan2(e.y-p.y,e.x-p.x) - Math.atan2(p.y-e.y,p.x-e.x));
-              if (facingDiff < Math.PI/4) dmg *= 1.5;
-              this._damageEnemy(e, dmg, e.x, e.y);
-            }
-          }
-          this._spawnParticleArc(p.x, p.y, angle, origS.arc, '#9060f0', 20);
-        } else if (key === 'r') { // 暗夜吞噬
-          p.stealth = origS.stealth / 16.67;
-          p.atkDmg = origS.dmg;
-          setTimeout(() => { if(p)p.atkDmg = this.heroes[p.heroId].atkDmg; }, 5000);
-          this._spawnParticleBurst(p.x, p.y, '#9060f0', 30);
-        }
-        break;
-
-      case 'yu':
-        if (key === 'q') { // 风之壁
-          p.shield = origS.shield;
-          p.shieldTimer = origS.shieldDur;
-          this._spawnParticleCircle(p.x, p.y, 60, '#40f0c0', 20);
-        } else if (key === 'e') { // 治愈之风
-          p.hp = Math.min(p.maxHp, p.hp + origS.heal);
-          this._spawnParticleCircle(p.x, p.y, 40, '#40f0c0', 15);
-        } else if (key === 'r') { // 暴风圣域
-          p.shield = Math.max(p.shield, origS.shield);
-          p.shieldTimer = Math.max(p.shieldTimer, 360);
-          for (const e of this.enemies) {
-            if (Math.hypot(e.x - p.x, e.y - p.y) < origS.aoe) {
-              const angle = Math.atan2(e.y - p.y, e.x - p.x);
-              e.x += Math.cos(angle) * origS.knockback;
-              e.y += Math.sin(angle) * origS.knockback;
-              this._damageEnemy(e, 10, e.x, e.y);
-            }
-          }
-          this._spawnParticleBurst(p.x, p.y, '#40f0c0', 40);
-          this._screenShake(8);
-        }
-        break;
-    }
-    this._playSound('skill');
-  },
-
-  _damageEnemy(e, dmg, fx, fy) {
-    e.hp -= dmg;
-    this._spawnParticleBurst(fx||e.x, fy||e.y, '#ff0', 5);
-    // 伤害数字
-    this.texts.push({ text: Math.round(dmg)+'', x: e.x-this.camera.x, y: e.y-this.camera.y-10,
-      life: 30, color: '#fff', size: 13, vy: -2, worldSpace:true });
-
-    if (e.hp <= 0) {
-      this.kills++;
-      this.combo++; this.comboTimer = 90;
-      if (this.combo > this.maxCombo) this.maxCombo = this.combo;
-      const bonus = e.isBoss ? 500 : 100 * (1 + Math.floor(this.combo/5));
-      this.score += bonus;
-      // 大招充能
-      this.player.ultimate = Math.min(100, this.player.ultimate + (e.isBoss ? 30 : 5));
-      // 爆炸粒子
-      this._spawnParticleBurst(e.x, e.y, e.color, e.isBoss ? 30 : 10);
-      if (e.isBoss) this._screenShake(15);
-      this._playSound('kill');
-      this.enemiesRemaining--;
-      if (this.enemiesRemaining <= 0 && this.spawnTimer <= 0 && this.enemies.length === 1) {
-        // 这一波清完了（当前这个敌人马上会被移除）
-      }
-    } else {
-      this._playSound('hit');
-    }
-  },
-
-  _updateEnemies() {
-    for (const e of this.enemies) {
-      // AI
-      const dx = this.player.x - e.x, dy = this.player.y - e.y;
-      const dist = Math.hypot(dx, dy) || 1;
-
-      if (this.player.stealth > 0) {
-        // 玩家隐身，敌人随机巡逻
-        e.patrolTimer--;
-        if (e.patrolTimer <= 0) {
-          e.patrolAngle = Math.random() * Math.PI * 2;
-          e.patrolTimer = 60 + Math.random() * 60;
-        }
-        e.x += Math.cos(e.patrolAngle) * e.speed * 0.3;
-        e.y += Math.sin(e.patrolAngle) * e.speed * 0.3;
-      } else {
-        // 追击玩家
-        if (dist > e.r + this.player.r + 5) {
-          e.x += (dx/dist) * e.speed * this.dt;
-          e.y += (dy/dist) * e.speed * this.dt;
-        }
-
-        // 攻击
-        e.atkCD = Math.max(0, e.atkCD - 1);
-        if (dist < e.r + this.player.r + 10 && e.atkCD <= 0) {
-          if (this.player.invincible <= 0) {
-            if (this.player.shield > 0) {
-              const blocked = Math.min(this.player.shield, e.dmg);
-              this.player.shield -= blocked;
-              const remaining = e.dmg - blocked;
-              if (remaining > 0) this.player.hp -= remaining;
-            } else {
-              this.player.hp -= e.dmg;
-            }
-            this._spawnParticleBurst(this.player.x, this.player.y, '#ff4060', 5);
-            this._playSound('hurt');
-          }
-          e.atkCD = e.atkDelay;
-          if (this.player.hp <= 0) {
-            this.player.hp = 0;
-            this._gameOver();
-            return;
-          }
-        }
-      }
-    }
-
-    // 清理死亡敌人
-    this.enemies = this.enemies.filter(e => e.hp > 0);
-  },
-
-  _updateBullets() {
-    for (let i = this.bullets.length - 1; i >= 0; i--) {
-      const b = this.bullets[i];
-      b.x += b.vx * this.dt;
-      b.y += b.vy * this.dt;
-      b.life--;
-
-      if (b.fromPlayer) {
-        for (const e of this.enemies) {
-          if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r + 4) {
-            this._damageEnemy(e, b.dmg, b.x, b.y);
-            if (!b.pierce) { b.life = 0; break; }
-          }
-        }
-      }
-
-      if (b.life <= 0) this.bullets.splice(i, 1);
-    }
-  },
-
-  _updateParticles() {
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const pt = this.particles[i];
-      pt.x += pt.vx; pt.y += pt.vy;
-      pt.life--;
-      if (pt.life <= 0) this.particles.splice(i, 1);
-    }
-  },
-
-  _updateTexts() {
-    for (let i = this.texts.length - 1; i >= 0; i--) {
-      const t = this.texts[i];
-      t.life--;
-      if (t.vy) t.y += t.vy;
-      if (t.life <= 0) this.texts.splice(i, 1);
-    }
-  },
-
-  _updateWave() {
-    if (this.enemiesRemaining <= 0 && this.enemies.length === 0) {
-      this.wave++;
-      this.waveTimer = 120;
-      this._startWave();
-      // 波次奖励回血
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 15);
-      return;
-    }
-
-    this.spawnTimer--;
-    if (this.enemiesRemaining > 0 && this.spawnTimer <= 0) {
-      this._spawnEnemy(this.bossActive);
-      this.enemiesRemaining--;
-      this.spawnTimer = this.bossActive ? 999 : 40 + Math.random() * 30;
-    }
-
-    // combo 计时
-    if (this.comboTimer > 0) {
-      this.comboTimer--;
-      if (this.comboTimer <= 0) this.combo = 0;
-    }
-  },
-
-  _updateCamera() {
-    this.camera.tx = this.player.x - this.W/2;
-    this.camera.ty = this.player.y - this.H/2;
-    this.camera.x += (this.camera.tx - this.camera.x) * 0.1;
-    this.camera.y += (this.camera.ty - this.camera.y) * 0.1;
-  },
-
-  _screenShake(frames) {
-    this._shakeFrames = (this._shakeFrames || 0) + frames;
-  },
-
-  _updateHUD() {
-    const p = this.player;
-    document.getElementById('hud-wave').textContent = `第 ${this.wave} 波`;
-    document.getElementById('hud-score').textContent = `积分: ${this.score}`;
-    document.getElementById('hud-combo').textContent = this.combo >= 3 ? `🔥 ${this.combo} 连击!` : '';
-    document.getElementById('hud-kills').textContent = `击杀: ${this.kills}`;
-    document.getElementById('hp-fill').style.width = (p.hp/p.maxHp*100)+'%';
-    document.getElementById('hp-text').textContent = `HP ${Math.round(p.hp)}/${p.maxHp}` + (p.shield>0?` 🛡${Math.round(p.shield)}`:'');
-    document.getElementById('ult-fill').style.width = p.ultimate+'%';
-    // 技能图标冷却
-    for (const k of ['q','e','r']) {
-      const el = document.getElementById('sk-'+k);
-      if (!el) continue;
-      const s = p.skills[k];
-      const maxCd = this.heroes[p.heroId].skills[k].cd;
-      const cdPct = maxCd > 0 ? s.curCd/maxCd*100 : 0;
-      el.querySelector('.cd-overlay').style.height = cdPct+'%';
-      // 更新图标
-      el.childNodes[0].textContent = k==='q'?'🔥':k==='e'?'⚡':'💥';
-    }
-  },
-
-  _gameOver() {
-    this.state = 'result';
-    document.getElementById('hud').style.display = 'none';
-    document.getElementById('touch-controls').style.display = 'none';
-
-    // 段位
-    const ranks = [
-      { min:0, name:'青铜', icon:'🥉', color:'#cd7f32' },
-      { min:500, name:'白银', icon:'🥈', color:'#c0c0c0' },
-      { min:1500, name:'黄金', icon:'🥇', color:'#ffd700' },
-      { min:3500, name:'铂金', icon:'💎', color:'#e5e4e2' },
-      { min:7000, name:'钻石', icon:'💠', color:'#b9f2ff' },
-      { min:15000, name:'大师', icon:'👑', color:'#ff6090' }
-    ];
-    let rank = ranks[0];
-    for (const r of ranks) { if (this.score >= r.min) rank = r; }
-
-    document.getElementById('result-title').innerHTML = `<span style="color:${rank.color}">${rank.name}</span>`;
-    document.getElementById('result-rank').textContent = rank.icon;
-    document.getElementById('result-stats').innerHTML = `
-      积分: <strong>${this.score}</strong><br>
-      击杀: ${this.kills} | 最高连击: ${this.maxCombo}<br>
-      到达第 <strong>${this.wave}</strong> 波<br>
-      英雄: ${this.heroes[this.selectedHero].name}
-    `;
-    document.getElementById('result-screen').style.display = 'flex';
-
-    // 保存最高分
-    const best = parseInt(localStorage.getItem('rift_best')||'0');
-    if (this.score > best) localStorage.setItem('rift_best', this.score);
-    this._playSound('gameover');
-  },
-
-  showHowto() {
-    alert(`🎮 操作说明\n\n🖥 电脑：\nWASD 移动 | 鼠标 瞄准/左键普攻\nQ 技能1 | E 技能2 | R 终极技\n空格 闪避\n\n📱 手机：\n左侧摇杆移动 | 右侧按钮攻击和技能\n\n⚔️ 击杀敌人→攒大招能量→释放终极技\n🛡 每5波出现BOSS\n💀 存活越久 → 段位越高`);
+  showHelp(){
+    alert(`🎮 裂隙觉醒 v2.0 · 操作说明\n\n🖥 电脑操控：\nWASD · 移动\n鼠标 · 瞄准 + 左键普攻\nQ · 技能1 | E · 技能2 | R · 终极技\n空格 · 闪避（无敌帧）\n\n📱 手机操控：\n左侧摇杆移动\n右侧按钮攻击和技能\n\n⚔️ 地图中有墙壁和石柱，利用地形走位\n🎁 击杀敌人掉落道具：\n  ❤️回血 ⚡攻击翻倍 💨加速 ⭐无敌\n💀 每5波出BOSS，存活越久段位越高\n\n🏆 段位：青铜→白银→黄金→铂金→钻石→大师`);
   },
 
   // === 粒子特效 ===
-  _spawnParticleBurst(x, y, color, count) {
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 1 + Math.random() * 4;
-      this.particles.push({
-        x, y,
-        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        life: 15 + Math.random() * 20, maxLife: 35,
-        color, r: 2 + Math.random() * 4
-      });
-    }
-  },
-
-  _spawnParticleCircle(x, y, radius, color, count) {
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2;
-      this.particles.push({
-        x: x + Math.cos(angle) * radius * 0.3,
-        y: y + Math.sin(angle) * radius * 0.3,
-        vx: Math.cos(angle) * 3, vy: Math.sin(angle) * 3,
-        life: 20, maxLife: 20, color, r: 3
-      });
-    }
-  },
-
-  _spawnParticleArc(x, y, angle, arcDeg, color, count) {
-    const arcRad = arcDeg * Math.PI / 180;
-    for (let i = 0; i < count; i++) {
-      const a = angle - arcRad/2 + (i/count) * arcRad;
-      this.particles.push({
-        x, y,
-        vx: Math.cos(a) * 5, vy: Math.sin(a) * 5,
-        life: 15, maxLife: 15, color, r: 3
-      });
-    }
-  },
+  _spawnBurst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=1+Math.random()*5;this.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:12+Math.random()*25,ml:37,c,r:2+Math.random()*5,ws:0});}},
+  _spawnCircle(x,y,r,c,n){for(let i=0;i<n;i++){const a=i/n*Math.PI*2;this.particles.push({x:x+Math.cos(a)*r*.2,y:y+Math.sin(a)*r*.2,vx:Math.cos(a)*4,vy:Math.sin(a)*4,l:18,ml:18,c,r:3,ws:0});}},
+  _spawnArc(x,y,a,deg,c,n){const rad=deg*Math.PI/180;for(let i=0;i<n;i++){const aa=a-rad/2+i/n*rad;this.particles.push({x,y,vx:Math.cos(aa)*6,vy:Math.sin(aa)*6,l:14,ml:14,c,r:3,ws:0});}},
 
   // === 音效 ===
-  _playSound(type) {
-    if (!this.audioCtx) return;
-    try {
-      const ctx = this.audioCtx;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
+  _snd(type){
+    if(!this.aud)return;const ctx=this.aud,now=ctx.currentTime;const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);
+    switch(type){
+      case'atk':o.type='square';o.frequency.value=180;g.gain.setValueAtTime(.06,now);g.gain.exponentialRampToValueAtTime(.001,now+.05);o.start(now);o.stop(now+.05);break;
+      case'skill':o.type='sawtooth';o.frequency.setValueAtTime(250,now);o.frequency.exponentialRampToValueAtTime(550,now+.12);g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+.18);o.start(now);o.stop(now+.18);break;
+      case'hit':o.type='triangle';o.frequency.value=140;g.gain.setValueAtTime(.05,now);g.gain.exponentialRampToValueAtTime(.001,now+.04);o.start(now);o.stop(now+.04);break;
+      case'kill':o.type='sine';o.frequency.setValueAtTime(350,now);o.frequency.exponentialRampToValueAtTime(750,now+.22);g.gain.setValueAtTime(.1,now);g.gain.exponentialRampToValueAtTime(.001,now+.28);o.start(now);o.stop(now+.28);break;
+      case'hurt':o.type='sawtooth';o.frequency.setValueAtTime(90,now);o.frequency.exponentialRampToValueAtTime(40,now+.18);g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+.2);o.start(now);o.stop(now+.2);break;
+      case'end':o.type='sine';o.frequency.setValueAtTime(280,now);o.frequency.exponentialRampToValueAtTime(80,now+.9);g.gain.setValueAtTime(.12,now);g.gain.exponentialRampToValueAtTime(.001,now+1);o.start(now);o.stop(now+1);break;
+    }
+  },
 
-      switch(type) {
-        case 'atk':
-          osc.type = 'square'; osc.frequency.value = 200;
-          gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now+0.06);
-          osc.start(now); osc.stop(now+0.06);
-          break;
-        case 'skill':
-          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, now);
-          osc.frequency.exponentialRampToValueAtTime(600, now+0.1);
-          gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now+0.15);
-          osc.start(now); osc.stop(now+0.15);
-          break;
-        case 'hit':
-          osc.type = 'triangle'; osc.frequency.value = 150;
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now+0.05);
-          osc.start(now); osc.stop(now+0.05);
-          break;
-        case 'kill':
-          osc.type = 'sine'; osc.frequency.setValueAtTime(400, now);
-          osc.frequency.exponentialRampToValueAtTime(800, now+0.2);
-          gain.gain.setValueAtTime(0.12, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now+0.25);
-          osc.start(now); osc.stop(now+0.25);
-          break;
-        case 'hurt':
-          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, now);
-          osc.frequency.exponentialRampToValueAtTime(50, now+0.2);
-          gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now+0.2);
-          osc.start(now); osc.stop(now+0.2);
-          break;
-        case 'gameover':
-          osc.type = 'sine'; osc.frequency.setValueAtTime(300, now);
-          osc.frequency.exponentialRampToValueAtTime(100, now+0.8);
-          gain.gain.setValueAtTime(0.15, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now+0.9);
-          osc.start(now); osc.stop(now+0.9);
-          break;
-      }
-    } catch(e) {}
+  _startMusic(){
+    if(!this.aud)return;
+    this.musicGain=this.aud.createGain();this.musicGain.gain.value=.03;this.musicGain.connect(this.aud.destination);
+    const notes=[130.81,146.83,164.81,174.61,196,220,246.94,261.63]; // C3-C4
+    this.musicNotes=notes;
+    this._playNote(0);
+  },
+  _playNote(i){
+    if(!this.aud||!this.musicGain)return;
+    const ctx=this.aud,now=ctx.currentTime;
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';o.frequency.value=this.musicNotes[i%this.musicNotes.length];
+    g.gain.setValueAtTime(.03,now);g.gain.exponentialRampToValueAtTime(.001,now+.5);
+    o.connect(g);g.connect(this.musicGain);
+    o.start(now);o.stop(now+.5);
+    setTimeout(()=>this._playNote((i+1)%this.musicNotes.length),600);
+  },
+
+  // === 角色绘制 ===
+  _drawHero(x,y,r,hero,angle,anim,stealth,inv){
+    const ctx=this.x;
+    if(stealth>0)ctx.globalAlpha=.25;
+    else if(inv>0&&this.t%8<4)ctx.globalAlpha=.55;
+
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    // 武器(右手边)
+    ctx.fillStyle=hero.scol;
+    ctx.beginPath();ctx.moveTo(r*.5,-3);ctx.lineTo(r*1.6,0);ctx.lineTo(r*.5,3);ctx.closePath();ctx.fill();
+    // 身体
+    const bGrd=ctx.createRadialGradient(0,0,r*.3,0,0,r);bGrd.addColorStop(0,hero.gcol);bGrd.addColorStop(1,hero.color);
+    ctx.fillStyle=bGrd;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+    // 护甲纹路
+    ctx.strokeStyle=hero.scol;ctx.lineWidth=1.5;ctx.globalAlpha*=.5;
+    ctx.beginPath();ctx.moveTo(-r*.6,-r*.3);ctx.lineTo(r*.6,-r*.3);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,r*.55,Math.PI*.7,Math.PI*1.3);ctx.stroke();
+    ctx.globalAlpha=stealth>.25?.25:inv>.55?.55:1;
+    // 眼睛
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(r*.35,-r*.2,r*.25,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#111';ctx.beginPath();ctx.arc(r*.42,-r*.2,r*.12,0,Math.PI*2);ctx.fill();
+    // 额头标记
+    ctx.fillStyle=hero.gcol;ctx.beginPath();ctx.arc(r*.2,-r*.55,r*.15,0,Math.PI*2);ctx.fill();
+    ctx.restore();ctx.globalAlpha=1;
+  },
+  _drawEnemy(x,y,r,e){
+    const ctx=this.x;
+    // 光晕
+    ctx.fillStyle=e.gcol;ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(x,y,r+8,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    // 主体
+    const g=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,e.gcol);g.addColorStop(1,e.color);
+    ctx.fillStyle=g;ctx.beginPath();
+    if(e.type==='grunt'||e.type==='fast'){ctx.arc(x,y,r,0,Math.PI*2);}
+    else if(e.type==='mage'){this._drawPoly(x,y,r,6);}
+    else if(e.type==='tank'){this._drawPoly(x,y,r,4);}
+    else if(e.boss){ctx.arc(x,y,r,0,Math.PI*2);
+      // 角
+      ctx.fillStyle=e.gcol;ctx.beginPath();ctx.moveTo(x-r*.4,y-r*.6);ctx.lineTo(x-r*.8,y-r*1.5);ctx.lineTo(x+r*.4,y-r*.6);ctx.fill();
+      ctx.beginPath();ctx.moveTo(x-r*.3,y-r*.6);ctx.lineTo(x+r*.8,y-r*1.5);ctx.lineTo(x+r*.3,y-r*.6);ctx.fill();}
+    ctx.fill();
+    // 眼睛(敌人)
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-r*.3,y-r*.15,r*.2,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(x+r*.3,y-r*.15,r*.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x-r*.25,y-r*.15,r*.1,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(x+r*.35,y-r*.15,r*.1,0,Math.PI*2);ctx.fill();
+    // Boss HP
+    if(e.boss){const bw=e.r*1.5;ctx.fillStyle='#400';ctx.fillRect(x-bw,y-e.r-14,bw*2,5);
+      ctx.fillStyle='#f44';ctx.fillRect(x-bw,y-e.r-14,bw*2*(e.hp/e.mhp),5);}
+  },
+  _drawPoly(x,y,r,sides){
+    const ctx=this.x;ctx.beginPath();
+    for(let i=0;i<sides;i++){const a=i/sides*Math.PI*2-Math.PI/2;ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}
+    ctx.closePath();
   },
 
   // === 渲染 ===
-  _render() {
-    const ctx = this.ctx;
-    const { camera } = this;
-
-    // 震屏
-    let shakeX = 0, shakeY = 0;
-    if (this._shakeFrames > 0) {
-      shakeX = (Math.random() - 0.5) * 8;
-      shakeY = (Math.random() - 0.5) * 8;
-      this._shakeFrames--;
-    }
+  _render(){
+    const ctx=this.x,{cam}=this,W=this.W,H=this.H;
+    let sx=0,sy=0;if(this.shake>0){sx=(Math.random()-.5)*this.shake;sy=(Math.random()-.5)*this.shake;}
 
     // 背景
-    ctx.fillStyle = '#0a0a18';
-    ctx.fillRect(0, 0, this.W, this.H);
+    ctx.fillStyle='#080818';ctx.fillRect(0,0,W,H);
 
-    if (this.state === 'battle' && this.player) {
-      ctx.save();
-      ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
+    if(this.state==='battle'&&this.player){
+      ctx.save();ctx.translate(-cam.x+sx,-cam.y+sy);
 
-      // 网格地面
-      ctx.strokeStyle = 'rgba(40,30,80,0.3)';
-      ctx.lineWidth = 1;
-      const gs = 80;
-      const sx = Math.floor(camera.x/gs)*gs, sy = Math.floor(camera.y/gs)*gs;
-      for (let x = sx; x < camera.x + this.W + gs; x += gs) {
-        ctx.beginPath(); ctx.moveTo(x, camera.y); ctx.lineTo(x, camera.y + this.H + gs); ctx.stroke();
+      // 地图地面
+      ctx.fillStyle='#0d0d28';ctx.fillRect(0,0,this.map.w,this.map.h);
+      // 网格
+      ctx.strokeStyle='rgba(30,25,60,.35)';ctx.lineWidth=1;
+      const gs=100;
+      for(let x=gs;x<this.map.w;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,this.map.h);ctx.stroke();}
+      for(let y=gs;y<this.map.h;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(this.map.w,y);ctx.stroke();}
+      // 中心圆
+      ctx.strokeStyle='rgba(60,40,100,.3)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(this.map.w/2,this.map.h/2,350,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(this.map.w/2,this.map.h/2,700,0,Math.PI*2);ctx.stroke();
+
+      // 墙壁
+      for(const w of this.map.walls){
+        const g=ctx.createLinearGradient(w.x,w.y,w.x+w.w,w.y+w.h);
+        g.addColorStop(0,'#2a2050');g.addColorStop(.5,'#3a3060');g.addColorStop(1,'#2a2050');
+        ctx.fillStyle=g;ctx.fillRect(w.x,w.y,w.w,w.h);
+        ctx.strokeStyle='rgba(120,100,200,.3)';ctx.lineWidth=2;
+        ctx.strokeRect(w.x,w.y,w.w,w.h);
       }
-      for (let y = sy; y < camera.y + this.H + gs; y += gs) {
-        ctx.beginPath(); ctx.moveTo(camera.x, y); ctx.lineTo(camera.x + this.W + gs, y); ctx.stroke();
+      // 柱子
+      for(const c of this.map.cols){
+        const g=ctx.createRadialGradient(c.x,c.y,c.r*.2,c.x,c.y,c.r);
+        g.addColorStop(0,'#3a3060');g.addColorStop(1,'#1a1040');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='rgba(120,100,200,.35)';ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,Math.PI*2);ctx.stroke();
       }
 
-      // 粒子
-      for (const pt of this.particles) {
-        const alpha = pt.life / pt.maxLife;
-        ctx.fillStyle = pt.color;
-        ctx.globalAlpha = alpha;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI*2); ctx.fill();
-        ctx.globalAlpha = 1;
+      // 道具
+      for(const it of this.items){
+        ctx.fillStyle=it.color;ctx.globalAlpha=.35;
+        ctx.beginPath();ctx.arc(it.x,it.y+it.bob,it.r+6,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+        ctx.fillStyle=it.color;ctx.beginPath();ctx.arc(it.x,it.y+it.bob,it.r,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#fff';ctx.font='14px sans-serif';ctx.textAlign='center';
+        ctx.fillText(it.icon,it.x,it.y+it.bob+5);
       }
+
+      // 粒子(世界空间)
+      for(const pt of this.particles){if(pt.ws)continue;
+        const a=pt.l/pt.ml;ctx.fillStyle=pt.c;ctx.globalAlpha=a;
+        ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2);ctx.fill();
+      }ctx.globalAlpha=1;
 
       // 子弹
-      for (const b of this.bullets) {
-        ctx.fillStyle = b.color;
-        ctx.shadowColor = b.color; ctx.shadowBlur = 6;
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
-        ctx.shadowBlur = 0;
+      for(const b of this.bullets){
+        ctx.fillStyle=b.c;ctx.shadowColor=b.c;ctx.shadowBlur=8;
+        ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
+        ctx.shadowBlur=0;
+        // 拖尾
+        ctx.strokeStyle=b.c;ctx.globalAlpha=.4;ctx.lineWidth=b.r;
+        ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*2,b.y-b.vy*2);ctx.stroke();ctx.globalAlpha=1;
       }
 
-      // 敌人
-      for (const e of this.enemies) {
-        // 光晕
-        ctx.fillStyle = e.glow; ctx.globalAlpha = 0.3;
-        ctx.beginPath(); ctx.arc(e.x, e.y, e.r+6, 0, Math.PI*2); ctx.fill();
-        ctx.globalAlpha = 1;
-        // 主体
-        ctx.fillStyle = e.color;
-        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI*2); ctx.fill();
-        // HP条
-        if (e.isBoss) {
-          const bw = e.r*2, bh = 4;
-          ctx.fillStyle = '#400'; ctx.fillRect(e.x-bw/2, e.y-e.r-10, bw, bh);
-          ctx.fillStyle = '#f44'; ctx.fillRect(e.x-bw/2, e.y-e.r-10, bw*(e.hp/e.maxHp), bh);
-        }
+      // 敌人(先画在玩家下面)
+      for(const e of this.enemies)this._drawEnemy(e.x,e.y,e.r,e);
+
+      // 玩家护盾环
+      const p=this.player;
+      if(p.shield>0){
+        ctx.strokeStyle='#40ffd0';ctx.lineWidth=4;ctx.globalAlpha=.55;
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r+12,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
       }
-
-      // 玩家
-      const p = this.player;
-      if (p.stealth > 0) ctx.globalAlpha = 0.3;
-      if (p.invincible > 0 && this.gameTime % 6 < 3) ctx.globalAlpha = 0.5;
-
-      // 护盾环
-      if (p.shield > 0) {
-        ctx.strokeStyle = '#40f0c0'; ctx.lineWidth=3; ctx.globalAlpha=0.6;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r+8, 0, Math.PI*2); ctx.stroke();
-        ctx.globalAlpha = p.stealth>0?0.3:1;
-      }
-
-      // 玩家光晕
-      ctx.fillStyle = p.glow; ctx.globalAlpha = 0.4;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r+10, 0, Math.PI*2); ctx.fill();
-      ctx.globalAlpha = p.stealth>0?0.3:(p.invincible>0?0.5:1);
-
-      // 玩家主体
-      ctx.fillStyle = p.color;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
-      // 眼睛/朝向
-      const aimAngle = Math.atan2(this.mouseWorld.y-p.y, this.mouseWorld.x-p.x);
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(p.x+Math.cos(aimAngle)*5, p.y+Math.sin(aimAngle)*5-3, 4, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = '#000';
-      ctx.beginPath(); ctx.arc(p.x+Math.cos(aimAngle)*7, p.y+Math.sin(aimAngle)*7-3, 2, 0, Math.PI*2); ctx.fill();
-      ctx.globalAlpha = 1;
+      // 玩家本体
+      this._drawHero(p.x,p.y,p.r,this.heroes[p.hid],Math.atan2(this.my-p.y,this.mx-p.x),p.animT,p.stealth,p.invT);
 
       ctx.restore();
 
-      // 屏幕空间文字（伤害数字等）
-      for (const t of this.texts) {
-        if (t.worldSpace) {
-          const sx = t.x - camera.x + shakeX, sy = t.y - camera.y + shakeY;
-          const alpha = t.life/30;
-          ctx.fillStyle = t.color; ctx.globalAlpha = alpha;
-          ctx.font = `bold ${t.size}px "PingFang SC","Microsoft YaHei",sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillText(t.text, sx, sy);
-          ctx.globalAlpha = 1;
-        }
-      }
-
-      // 提示信息
-      for (const t of this.texts) {
-        if (!t.worldSpace) {
-          const alpha = t.life/120;
-          ctx.fillStyle = t.color; ctx.globalAlpha = alpha;
-          ctx.font = `bold ${t.size}px "PingFang SC","Microsoft YaHei",sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillText(t.text, t.x, t.y);
-          ctx.globalAlpha = 1;
-        }
-      }
+      // 屏幕空间文字
+      for(const t of this.texts){
+        const a=t.l/(t.ws?t.ml||35:t.ml||150);
+        ctx.fillStyle=t.c;ctx.globalAlpha=a;
+        const tx=t.ws?t.x-cam.x+sx:t.x,ty=t.ws?t.y-cam.y+sy:t.y;
+        ctx.font=`bold ${t.s}px "PingFang SC","Microsoft YaHei",sans-serif`;ctx.textAlign='center';
+        ctx.fillText(t.t,tx,ty);
+      }ctx.globalAlpha=1;
     }
 
-    // 标题画面背景粒子
-    if (this.state === 'title' || this.state === 'select') {
-      if (this.gameTime % 3 === 0 && this.particles.length < 60) {
-        this.particles.push({
-          x: Math.random()*this.W, y: Math.random()*this.H,
-          vx: (Math.random()-0.5)*0.5, vy: -(Math.random()*0.5+0.2),
-          life: 100+Math.random()*100, maxLife: 200,
-          color: ['#6040c0','#c04080','#4060c0','#c0a040'][Math.floor(Math.random()*4)],
-          r: 1+Math.random()*2
-        });
-      }
+    // 标题/选人背景粒子
+    if(this.state==='title'||this.state==='select'){
+      if(this.t%4===0&&this.particles.length<50)this.particles.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.4,vy:-Math.random()*.5-.1,l:80+Math.random()*120,ml:200,c:['#6040c0','#c04080','#4060c0','#c08040'][Math.floor(Math.random()*4)],r:1+Math.random()*2,ws:1});
       this._updateParticles();
-      for (const pt of this.particles) {
-        const alpha = pt.life/pt.maxLife*0.6;
-        ctx.fillStyle = pt.color; ctx.globalAlpha = alpha;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI*2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+      for(const pt of this.particles)if(pt.ws){const a=pt.l/pt.ml*.5;ctx.fillStyle=pt.c;ctx.globalAlpha=a;ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2);ctx.fill();}
+      ctx.globalAlpha=1;
     }
   }
 };
 
-// 启动
-document.addEventListener('DOMContentLoaded', () => Game.init());
+G.init();
 </script>
 </body>
 </html>
